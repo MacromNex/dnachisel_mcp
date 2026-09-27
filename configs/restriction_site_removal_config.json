@@ -1,0 +1,23 @@
+{
+  "_description": "Configuration for restriction site removal optimization",
+  "_source": "Extracted from examples/use_case_1_restriction_site_removal.py",
+
+  "default_enzymes": [
+    "BsaI", "BsmBI", "AarI", "BbsI", "BtgZI", "SapI",
+    "EcoRI", "HindIII", "BamHI", "XhoI"
+  ],
+  "max_enzymes": 10,
+  "output_format": "fasta",
+
+  "enzyme_sets": {
+    "manufacturing": ["BsaI", "BsmBI", "AarI", "BbsI", "BtgZI"],
+    "cloning_common": ["EcoRI", "HindIII", "BamHI", "XhoI", "SacI", "KpnI"],
+    "type_iis": ["BsaI", "BsmBI", "BbsI", "SapI", "BtgZI", "AarI"],
+    "six_bp_cutters": ["EcoRI", "HindIII", "BamHI", "XhoI", "SacI", "KpnI", "NotI", "XbaI"]
+  },
+
+  "optimization": {
+    "max_iterations": 1000,
+    "random_seed": 42
+  }
+}

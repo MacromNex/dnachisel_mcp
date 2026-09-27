@@ -1,0 +1,57 @@
+{
+  "_description": "Default configuration template for all DNA optimization scripts",
+  "_version": "1.0",
+  "_created": "2025-12-25",
+
+  "global_settings": {
+    "random_seed": 42,
+    "max_iterations": 1000,
+    "output_format": "fasta",
+    "verbose": true,
+    "verify_results": true
+  },
+
+  "sequence_defaults": {
+    "validate_input": true,
+    "allow_ambiguous_nucleotides": false,
+    "auto_detect_coding_regions": true,
+    "minimum_sequence_length": 10,
+    "maximum_sequence_length": 50000
+  },
+
+  "output_settings": {
+    "line_length": 80,
+    "include_metadata": true,
+    "save_intermediate_results": false,
+    "create_backup": false
+  },
+
+  "optimization_settings": {
+    "constraint_resolution_timeout": 300,
+    "objective_optimization_timeout": 600,
+    "allow_partial_success": false,
+    "stop_on_first_solution": false
+  },
+
+  "logging": {
+    "level": "INFO",
+    "include_timestamps": true,
+    "log_constraint_details": true,
+    "log_objective_progress": true
+  },
+
+  "paths": {
+    "models_dir": "../models",
+    "data_dir": "../examples/data",
+    "results_dir": "../results",
+    "temp_dir": "/tmp"
+  },
+
+  "tool_metadata": {
+    "version": "1.0.0",
+    "source": "DNA Chisel MCP Step 5 Scripts",
+    "description": "Clean, minimal scripts extracted from verified use cases",
+    "license": "Same as DNA Chisel",
+    "dependencies": ["dnachisel", "biopython"]
+  }
+}

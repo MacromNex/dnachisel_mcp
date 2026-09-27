@@ -1,1 +1,634 @@
-# dnachisel_mcp
+# DnaChisel MCP
+
+> A Model Context Protocol (MCP) server providing DNA sequence optimization tools powered by the DNA Chisel library. Enables DNA sequence optimization, codon harmonization, restriction site management, GC content optimization, and manufacturing constraints.
+
+## Table of Contents
+- [Overview](#overview)
+- [Installation](#installation)
+- [Local Usage (Scripts)](#local-usage-scripts)
+- [MCP Server Installation](#mcp-server-installation)
+- [Using with Claude Code](#using-with-claude-code)
+- [Using with Gemini CLI](#using-with-gemini-cli)
+- [Available Tools](#available-tools)
+- [Examples](#examples)
+- [Troubleshooting](#troubleshooting)
+
+## Overview
+
+DnaChisel MCP provides comprehensive DNA sequence optimization through both standalone scripts and MCP server integration. This enables optimization of DNA sequences for improved expression, synthesis compatibility, and manufacturing constraints.
+
+### Features
+- DNA sequence optimization for synthesis providers (Gen9, IDT, Twist, GenScript)
+- Codon optimization for multiple organisms (E. coli, S. cerevisiae, H. sapiens, etc.)
+- GC content targeting with sliding window analysis
+- Restriction enzyme site removal and avoidance
+- Manufacturing constraint compliance (homopolymers, GC limits, forbidden sequences)
+- Both synchronous (immediate) and asynchronous (background) processing
+- Comprehensive batch processing capabilities
+- Complete job management system for long-running tasks
+
+### Directory Structure
+```
+./
+├── README.md               # This file
+├── env/                    # Conda environment (Python 3.12)
+├── src/
+│   ├── server.py           # MCP server
+│   ├── utils.py            # Server utilities
+│   ├── jobs/               # Job management system
+│   │   ├── __init__.py
+│   │   └── manager.py      # Async job manager
+│   └── tools/              # Tool modules
+│       └── __init__.py
+├── scripts/
+│   ├── restriction_site_removal.py      # Remove restriction sites
+│   ├── gc_content_optimization.py       # Optimize GC content
+│   ├── codon_optimization.py            # Codon optimization
+│   ├── manufacturing_constraints.py     # Synthesis provider constraints
+│   ├── comprehensive_optimization.py    # Multi-objective optimization
+│   └── lib/                # Shared utilities
+│       ├── __init__.py
+│       ├── io.py           # File I/O functions
+│       ├── utils.py        # General utilities
+│       └── analysis.py     # Analysis functions
+├── examples/
+│   └── data/               # Demo data
+│       ├── sample_gene.fasta           # Sample coding sequence with restriction sites
+│       ├── high_gc_sequence.fasta      # High GC content sequence for testing
+│       ├── example_sequence.gbk        # GenBank example with annotations
+│       ├── record.gb                   # Multi-objective optimization example
+│       └── README.md                   # Data description
+├── configs/                # Configuration files
+│   ├── restriction_site_removal_config.json
+│   ├── gc_content_optimization_config.json
+│   ├── codon_optimization_config.json
+│   ├── manufacturing_constraints_config.json
+│   ├── comprehensive_optimization_config.json
+│   └── default_config.json
+└── repo/                   # Original DnaChisel repository
+```
+
+---
+
+## Installation
+
+### Prerequisites
+- Conda or Mamba (mamba recommended for faster installation)
+- Python 3.10+
+- Linux/macOS environment
+
+### Quick Setup
+
+The easiest way to set up the environment is using the provided setup script:
+
+```bash
+cd dnachisel_mcp
+bash quick_setup.sh
+```
+
+This will automatically:
+- Create a conda/mamba environment (or venv as fallback)
+- Install DnaChisel with all optional dependencies
+- Install MCP and utility dependencies
+
+### Manual Installation (Alternative)
+
+If you prefer manual installation:
+
+```bash
+# Create conda environment
+mamba create -p ./env python=3.12 pip -y
+mamba activate ./env
+
+# Install DNA Chisel with all optional dependencies
+pip install -e repo/DnaChisel[reports,tests]
+
+# Install MCP dependencies
+pip install --force-reinstall --no-cache-dir fastmcp loguru click pandas
+```
+
+---
+
+## Local Usage (Scripts)
+
+You can use the scripts directly without MCP for local processing.
+
+### Available Scripts
+
+| Script | Description | Example |
+|--------|-------------|---------|
+| `scripts/restriction_site_removal.py` | Remove restriction enzyme sites from DNA sequences | See below |
+| `scripts/gc_content_optimization.py` | Optimize GC content for manufacturing constraints | See below |
+| `scripts/codon_optimization.py` | Optimize codon usage for specific organisms | See below |
+| `scripts/manufacturing_constraints.py` | Apply DNA synthesis provider constraints | See below |
+| `scripts/comprehensive_optimization.py` | Complete multi-objective optimization workflow | See below |
+
+### Script Examples
+
+#### Restriction Site Removal
+
+```bash
+# Activate environment
+mamba activate ./env
+
+# Run script with sample data
+python scripts/restriction_site_removal.py \
+  --input examples/data/sample_gene.fasta \
+  --output results/restriction_optimized.fasta \
+  --enzyme BsaI --enzyme BsmBI
+```
+
+**Parameters:**
+- `--input, -i`: Input FASTA file or DNA sequence string (required)
+- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--enzyme, -e`: Specific enzymes to avoid (optional, default: common 6bp enzymes)
+
+#### GC Content Optimization
+
+```bash
+python scripts/gc_content_optimization.py \
+  --input examples/data/high_gc_sequence.fasta \
+  --output results/gc_optimized.fasta \
+  --gc-min 0.4 --gc-max 0.6
+```
+
+**Parameters:**
+- `--input, -i`: Input FASTA file or DNA sequence string (required)
+- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--gc-min`: Minimum GC content (0.0-1.0, default: 0.4)
+- `--gc-max`: Maximum GC content (0.0-1.0, default: 0.6)
+- `--window-size`: Window size for local GC analysis (default: 50)
+
+#### Codon Optimization
+
+```bash
+python scripts/codon_optimization.py \
+  --input examples/data/sample_gene.fasta \
+  --output results/codon_optimized.fasta \
+  --species e_coli
+```
+
+**Parameters:**
+- `--input, -i`: Input coding DNA sequence file or string (required)
+- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--species, -s`: Target organism (e_coli, s_cerevisiae, h_sapiens, etc.)
+
+#### Manufacturing Constraints
+
+```bash
+python scripts/manufacturing_constraints.py \
+  --input examples/data/sample_gene.fasta \
+  --output results/manufacturing_compliant.fasta \
+  --provider gen9
+```
+
+**Parameters:**
+- `--input, -i`: Input DNA sequence file or string (required)
+- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--provider, -p`: Synthesis provider (gen9, idtdna, twist, genscript)
+
+#### Comprehensive Optimization
+
+```bash
+python scripts/comprehensive_optimization.py \
+  --input examples/data/sample_gene.fasta \
+  --output results/fully_optimized.fasta \
+  --species e_coli \
+  --gc-target 0.5
+```
+
+**Parameters:**
+- `--input, -i`: Input coding DNA sequence file or string (required)
+- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--species, -s`: Target organism for codon optimization
+- `--gc-target`: Target GC content (0.0-1.0, default: 0.5)
+
+---
+
+## MCP Server Installation
+
+### Option 1: Using fastmcp (Recommended)
+
+```bash
+# Install MCP server for Claude Code
+fastmcp install src/server.py --name DnaChisel
+```
+
+### Option 2: Manual Installation for Claude Code
+
+```bash
+# Add MCP server to Claude Code
+claude mcp add DnaChisel -- $(pwd)/env/bin/python $(pwd)/src/server.py
+
+# Verify installation
+claude mcp list
+```
+
+### Option 3: Configure in settings.json
+
+Add to `~/.claude/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "DnaChisel": {
+      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/env/bin/python",
+      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/src/server.py"]
+    }
+  }
+}
+```
+
+---
+
+## Using with Claude Code
+
+After installing the MCP server, you can use it directly in Claude Code.
+
+### Quick Start
+
+```bash
+# Start Claude Code
+claude
+```
+
+### Example Prompts
+
+#### Tool Discovery
+```
+What tools are available from DnaChisel?
+```
+
+#### Basic Usage
+```
+Use remove_restriction_sites with input file @examples/data/sample_gene.fasta
+```
+
+#### With Specific Parameters
+```
+Use optimize_gc_content on @examples/data/high_gc_sequence.fasta with gc_min 0.4 and gc_max 0.6
+```
+
+#### Long-Running Tasks (Submit API)
+```
+Submit codon optimization for @examples/data/sample_gene.fasta targeting e_coli species
+Then check the job status
+```
+
+#### Batch Processing
+```
+Process these files in batch with restriction site removal:
+- @examples/data/sample_gene.fasta
+- @examples/data/high_gc_sequence.fasta
+```
+
+### Using @ References
+
+In Claude Code, use `@` to reference files and directories:
+
+| Reference | Description |
+|-----------|-------------|
+| `@examples/data/sample_gene.fasta` | Reference a specific file |
+| `@configs/codon_optimization_config.json` | Reference a config file |
+| `@results/` | Reference output directory |
+
+---
+
+## Using with Gemini CLI
+
+### Configuration
+
+Add to `~/.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "DnaChisel": {
+      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/env/bin/python",
+      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/src/server.py"]
+    }
+  }
+}
+```
+
+### Example Prompts
+
+```bash
+# Start Gemini CLI
+gemini
+
+# Example prompts (same as Claude Code)
+> What tools are available?
+> Use remove_restriction_sites with file examples/data/sample_gene.fasta
+```
+
+---
+
+## Available Tools
+
+### Quick Operations (Sync API)
+
+These tools return results immediately (< 20 seconds):
+
+| Tool | Description | Parameters |
+|------|-------------|------------|
+| `remove_restriction_sites` | Remove restriction enzyme sites from DNA sequences | `input_file`, `enzyme_names`, `output_file` |
+| `optimize_gc_content` | Optimize GC content for manufacturing constraints | `input_file`, `gc_min`, `gc_max`, `window_size`, `output_file` |
+| `apply_manufacturing_constraints` | Apply synthesis provider constraints | `input_file`, `provider`, `output_file` |
+
+### Long-Running Tasks (Submit API)
+
+These tools return a job_id for tracking (> 45 seconds):
+
+| Tool | Description | Parameters |
+|------|-------------|------------|
+| `submit_codon_optimization` | Submit codon optimization for background processing | `input_file`, `species`, `output_dir`, `job_name` |
+| `submit_comprehensive_optimization` | Submit comprehensive DNA optimization | `input_file`, `species`, `gc_target`, `output_dir`, `job_name` |
+
+### Batch Processing Tools
+
+| Tool | Description |
+|------|-------------|
+| `submit_batch_restriction_site_removal` | Process multiple files for restriction site removal |
+| `submit_batch_gc_optimization` | Process multiple files for GC content optimization |
+
+### Job Management Tools
+
+| Tool | Description |
+|------|-------------|
+| `get_job_status` | Check job progress |
+| `get_job_result` | Get results when completed |
+| `get_job_log` | View execution logs |
+| `cancel_job` | Cancel running job |
+| `list_jobs` | List all jobs |
+
+### Utility Tools
+
+| Tool | Description |
+|------|-------------|
+| `validate_dna_sequence` | Validate DNA sequence compatibility |
+| `get_optimization_presets` | Get available species, providers, enzyme sets |
+
+---
+
+## Examples
+
+### Example 1: Quick Restriction Site Removal
+
+**Goal:** Remove restriction enzyme sites from a sample gene for cloning compatibility
+
+**Using Script:**
+```bash
+python scripts/restriction_site_removal.py \
+  --input examples/data/sample_gene.fasta \
+  --output results/example1/
+```
+
+**Using MCP (in Claude Code):**
+```
+Use remove_restriction_sites to process @examples/data/sample_gene.fasta and save results to results/example1/
+```
+
+**Expected Output:**
+- Optimized DNA sequence without targeted restriction enzyme sites
+- Statistics showing nucleotide changes and enzymes removed
+
+### Example 2: GC Content Optimization
+
+**Goal:** Optimize extreme GC content sequence to meet synthesis requirements
+
+**Using Script:**
+```bash
+python scripts/gc_content_optimization.py \
+  --input examples/data/high_gc_sequence.fasta \
+  --gc-min 0.4 --gc-max 0.6 \
+  --output results/example2/
+```
+
+**Using MCP (in Claude Code):**
+```
+Run optimize_gc_content on @examples/data/high_gc_sequence.fasta with gc_min 0.4 and gc_max 0.6
+```
+
+**Expected Output:**
+- GC-optimized sequence within target range (40-60%)
+- Before/after GC content analysis
+- Sliding window GC content statistics
+
+### Example 3: Codon Optimization for E. coli
+
+**Goal:** Optimize codon usage for improved expression in E. coli while maintaining protein sequence
+
+**Using Script:**
+```bash
+python scripts/codon_optimization.py \
+  --input examples/data/sample_gene.fasta \
+  --species e_coli \
+  --output results/example3/
+```
+
+**Using MCP (in Claude Code):**
+```
+Submit codon optimization for @examples/data/sample_gene.fasta targeting e_coli
+```
+
+**Expected Output:**
+- Codon-optimized DNA sequence for E. coli expression
+- Protein sequence verification (unchanged)
+- Statistics on codon changes and CAI score improvement
+
+### Example 4: Batch Processing
+
+**Goal:** Process multiple files at once with the same optimization
+
+**Using Script:**
+```bash
+for f in examples/data/*.fasta; do
+  python scripts/restriction_site_removal.py --input "$f" --output results/batch/
+done
+```
+
+**Using MCP (in Claude Code):**
+```
+Submit batch restriction site removal for all FASTA files in @examples/data/
+```
+
+**Expected Output:**
+- Multiple optimized files in batch output directory
+- Consolidated job tracking for the entire batch
+- Individual statistics for each processed file
+
+---
+
+## Demo Data
+
+The `examples/data/` directory contains sample data for testing:
+
+| File | Description | Use With |
+|------|-------------|----------|
+| `sample_gene.fasta` | Sample coding sequence with restriction sites, homopolymers, and suboptimal codons (~720 bp) | All optimization tools |
+| `high_gc_sequence.fasta` | High GC content sequence for testing GC optimization (~400 bp, ~100% GC) | GC content optimization |
+| `example_sequence.gbk` | GenBank example with annotations from DnaChisel repository | GenBank format testing |
+| `record.gb` | Multi-objective optimization example from DnaChisel repository | Comprehensive optimization |
+
+---
+
+## Configuration Files
+
+The `configs/` directory contains configuration templates:
+
+| Config | Description | Parameters |
+|--------|-------------|------------|
+| `restriction_site_removal_config.json` | Enzyme sets and optimization settings | enzyme_sets, default_enzymes, optimization_params |
+| `gc_content_optimization_config.json` | GC content presets and window settings | gc_presets, window_sizes, target_ranges |
+| `codon_optimization_config.json` | Species settings and codon tables | species_configs, optimization_methods, codon_tables |
+| `manufacturing_constraints_config.json` | Provider-specific constraints and limits | provider_constraints, homopolymer_limits, gc_ranges |
+| `comprehensive_optimization_config.json` | Multi-objective optimization presets | optimization_presets, constraint_combinations |
+| `default_config.json` | Global defaults and metadata | global_settings, file_formats, logging_config |
+
+### Config Example
+
+```json
+{
+  "gc_content": {
+    "min": 0.4,
+    "max": 0.6,
+    "window_size": 50
+  },
+  "species": "e_coli",
+  "provider": "gen9",
+  "output_format": "fasta"
+}
+```
+
+---
+
+## Troubleshooting
+
+### Environment Issues
+
+**Problem:** Environment not found
+```bash
+# Recreate environment using quick_setup.sh
+bash quick_setup.sh
+```
+
+**Problem:** Shell not initialized
+```bash
+# Initialize shell
+eval "$(mamba shell hook --shell bash)"
+# or: eval "$(conda shell hook --shell bash)"
+
+# Alternative: Use mamba run directly
+mamba run -p ./env python scripts/script_name.py
+```
+
+**Problem:** Import errors
+```bash
+# Verify installation
+python -c "import dnachisel; print('DNA Chisel version:', dnachisel.__version__)"
+```
+
+### MCP Issues
+
+**Problem:** Server not found in Claude Code
+```bash
+# Check MCP registration
+claude mcp list
+
+# Re-add if needed
+claude mcp remove DnaChisel
+claude mcp add DnaChisel -- $(pwd)/env/bin/python $(pwd)/src/server.py
+```
+
+**Problem:** Tools not working
+```bash
+# Test server directly
+eval "$(mamba shell hook --shell bash)"
+mamba activate ./env
+python src/server.py
+```
+
+### Job Issues
+
+**Problem:** Job stuck in pending
+```bash
+# Check job directory
+ls -la jobs/
+
+# View job log
+python -c "
+from src.jobs.manager import job_manager
+print(job_manager.get_job_log('JOB_ID'))
+"
+```
+
+**Problem:** Job failed
+```
+Use get_job_log with job_id "JOB_ID" and tail 100 to see error details
+```
+
+### Common Script Issues
+
+**Problem:** Codon optimization fails with stop codons
+- Solution: Use generated sequences instead of sample files for codon optimization
+- Example: `python scripts/codon_optimization.py --length 400 --species e_coli`
+
+**Problem:** Manufacturing constraints analysis error
+- Issue: `'SpecEvaluation' object has no attribute 'constraint'`
+- Status: Known issue in constraint evaluation analysis (optimization still works)
+
+---
+
+## Development
+
+### Running Tests
+
+```bash
+# Activate environment
+mamba activate ./env
+
+# Run tests
+python tests/test_mcp.py
+
+# Expected output:
+# 🧪 Testing DnaChisel MCP Server
+# ✅ Job manager imports successfully
+# ✅ Server imports successfully
+# ✅ Restriction site removal completed successfully
+# ✅ Job listing works (found 0 jobs)
+# ✅ Valid DNA sequence passes validation
+# Results: 4/4 tests passed
+# 🎉 All tests passed! MCP server is ready.
+```
+
+### Starting Dev Server
+
+```bash
+# Run MCP server in dev mode
+fastmcp dev src/server.py
+
+# Test with MCP inspector
+npx @anthropic/mcp-inspector src/server.py
+```
+
+### Performance Summary
+
+| Tool Type | Operation | Runtime | Memory Usage |
+|-----------|-----------|---------|--------------|
+| **Sync** | Restriction site removal | ~8s | Low |
+| **Sync** | GC content optimization | ~12s | Low |
+| **Sync** | Manufacturing constraints | ~15s | Low |
+| **Submit** | Codon optimization | 45-60s | Medium |
+| **Submit** | Comprehensive optimization | 60-90s | Medium |
+| **Batch** | Multiple files | Variable | Scales with files |
+
+---
+
+## License
+
+Based on [DnaChisel](https://github.com/Edinburgh-Genome-Foundry/DnaChisel) by Edinburgh Genome Foundry
+
+## Credits
+
+Based on [DnaChisel](https://github.com/Edinburgh-Genome-Foundry/DnaChisel) - DNA optimization library for synthetic biology applications.

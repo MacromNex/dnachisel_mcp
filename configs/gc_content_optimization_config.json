@@ -1,0 +1,40 @@
+{
+  "_description": "Configuration for GC content optimization",
+  "_source": "Extracted from examples/use_case_2_gc_content_optimization.py",
+
+  "gc_min": 0.4,
+  "gc_max": 0.6,
+  "window_size": 50,
+  "window_gc_min": 0.25,
+  "window_gc_max": 0.8,
+  "output_format": "fasta",
+
+  "presets": {
+    "manufacturing_standard": {
+      "gc_min": 0.4,
+      "gc_max": 0.6,
+      "window_size": 50,
+      "window_gc_min": 0.25,
+      "window_gc_max": 0.8
+    },
+    "strict_manufacturing": {
+      "gc_min": 0.45,
+      "gc_max": 0.55,
+      "window_size": 50,
+      "window_gc_min": 0.3,
+      "window_gc_max": 0.75
+    },
+    "relaxed": {
+      "gc_min": 0.3,
+      "gc_max": 0.7,
+      "window_size": 100,
+      "window_gc_min": 0.2,
+      "window_gc_max": 0.85
+    }
+  },
+
+  "optimization": {
+    "max_iterations": 1000,
+    "random_seed": 42
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "_description": "Configuration for DNA manufacturing constraints optimization",
+  "_source": "Extracted from examples/use_case_4_manufacturing_constraints.py",
+
+  "default_provider": "gen9",
+  "available_providers": ["gen9", "idtdna", "twist", "genscript"],
+  "default_sequence_length": 2000,
+  "output_format": "fasta",
+
+  "providers": {
+    "gen9": {
+      "name": "Gen9 Biosystems",
+      "description": "Gen9 synthesis constraints",
+      "restrictions": ["BsaI_site", "AarI_site"],
+      "homopolymers": {"A": 9, "T": 9, "G": 6, "C": 6},
+      "gc_global": [0.40, 0.65],
+      "gc_window": [0.25, 0.80, 100],
+      "max_length": 10000,
+      "url": "https://gen9bio.com"
+    },
+    "idtdna": {
+      "name": "Integrated DNA Technologies",
+      "description": "IDT DNA synthesis constraints",
+      "restrictions": ["BsaI_site", "BsmBI_site", "BbsI_site"],
+      "homopolymers": {"A": 6, "T": 6, "G": 6, "C": 6},
+      "gc_global": [0.25, 0.75],
+      "gc_window": [0.15, 0.85, 50],
+      "max_length": 3000,
+      "url": "https://idtdna.com"
+    },
+    "twist": {
+      "name": "Twist Bioscience",
+      "description": "Twist Bioscience synthesis constraints",
+      "restrictions": ["BsaI_site", "BsmBI_site", "BbsI_site", "BtgZI_site"],
+      "homopolymers": {"A": 8, "T": 8, "G": 5, "C": 5},
+      "gc_global": [0.30, 0.70],
+      "gc_window": [0.20, 0.80, 75],
+      "max_length": 5000,
+      "url": "https://twistbioscience.com"
+    },
+    "genscript": {
+      "name": "GenScript",
+      "description": "GenScript synthesis constraints",
+      "restrictions": ["BsaI_site", "BsmBI_site", "BbsI_site"],
+      "homopolymers": {"A": 6, "T": 6, "G": 6, "C": 6},
+      "gc_global": [0.30, 0.70],
+      "gc_window": [0.20, 0.80, 50],
+      "max_length": 4000,
+      "url": "https://genscript.com"
+    }
+  },
+
+  "optimization": {
+    "max_iterations": 1000,
+    "random_seed": 42,
+    "allow_partial_optimization": false
+  }
+}

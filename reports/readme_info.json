@@ -1,0 +1,205 @@
+{
+  "project_name": "DnaChisel MCP",
+  "description": "A Model Context Protocol (MCP) server providing DNA sequence optimization tools powered by the DNA Chisel library. Enables DNA sequence optimization, codon harmonization, restriction site management, GC content optimization, and manufacturing constraints.",
+  "tools": [
+    {
+      "name": "remove_restriction_sites",
+      "type": "sync",
+      "runtime": "~8 seconds",
+      "description": "Remove restriction enzyme sites from DNA sequences",
+      "example_prompt": "Use remove_restriction_sites with input file @examples/data/sample_gene.fasta"
+    },
+    {
+      "name": "optimize_gc_content",
+      "type": "sync",
+      "runtime": "~12 seconds",
+      "description": "Optimize GC content for manufacturing constraints",
+      "example_prompt": "Use optimize_gc_content on @examples/data/high_gc_sequence.fasta with gc_min 0.4 and gc_max 0.6"
+    },
+    {
+      "name": "apply_manufacturing_constraints",
+      "type": "sync",
+      "runtime": "~15 seconds",
+      "description": "Apply synthesis provider constraints",
+      "example_prompt": "Use apply_manufacturing_constraints with input file @examples/data/sample_gene.fasta and provider gen9"
+    },
+    {
+      "name": "submit_codon_optimization",
+      "type": "submit",
+      "runtime": "45-60 seconds",
+      "description": "Submit codon optimization for background processing",
+      "example_prompt": "Submit codon optimization for @examples/data/sample_gene.fasta targeting e_coli species"
+    },
+    {
+      "name": "submit_comprehensive_optimization",
+      "type": "submit",
+      "runtime": "60-90 seconds",
+      "description": "Submit comprehensive DNA optimization",
+      "example_prompt": "Submit comprehensive optimization for @examples/data/sample_gene.fasta with species e_coli and gc_target 0.5"
+    },
+    {
+      "name": "submit_batch_restriction_site_removal",
+      "type": "submit",
+      "runtime": "Variable",
+      "description": "Process multiple files for restriction site removal",
+      "example_prompt": "Submit batch restriction site removal for files [@examples/data/sample_gene.fasta, @examples/data/high_gc_sequence.fasta]"
+    },
+    {
+      "name": "submit_batch_gc_optimization",
+      "type": "submit",
+      "runtime": "Variable",
+      "description": "Process multiple files for GC content optimization",
+      "example_prompt": "Submit batch GC optimization for files [@examples/data/sample_gene.fasta, @examples/data/high_gc_sequence.fasta]"
+    },
+    {
+      "name": "get_job_status",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "Check job progress",
+      "example_prompt": "Check the status of job abc123"
+    },
+    {
+      "name": "get_job_result",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "Get results when completed",
+      "example_prompt": "Get the results of job abc123"
+    },
+    {
+      "name": "get_job_log",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "View execution logs",
+      "example_prompt": "Get the log for job abc123 with tail 50"
+    },
+    {
+      "name": "cancel_job",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "Cancel running job",
+      "example_prompt": "Cancel job abc123"
+    },
+    {
+      "name": "list_jobs",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "List all jobs",
+      "example_prompt": "List all submitted jobs"
+    },
+    {
+      "name": "validate_dna_sequence",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "Validate DNA sequence compatibility",
+      "example_prompt": "Validate this DNA sequence: ATGCGTACGTAGC"
+    },
+    {
+      "name": "get_optimization_presets",
+      "type": "sync",
+      "runtime": "Instant",
+      "description": "Get available species, providers, enzyme sets",
+      "example_prompt": "What optimization presets are available in DnaChisel?"
+    }
+  ],
+  "scripts": [
+    {
+      "name": "restriction_site_removal.py",
+      "description": "Remove restriction enzyme sites from DNA sequences",
+      "example_command": "python scripts/restriction_site_removal.py --input examples/data/sample_gene.fasta --output results/restriction_optimized.fasta"
+    },
+    {
+      "name": "gc_content_optimization.py",
+      "description": "Optimize GC content for manufacturing constraints",
+      "example_command": "python scripts/gc_content_optimization.py --input examples/data/high_gc_sequence.fasta --gc-min 0.4 --gc-max 0.6"
+    },
+    {
+      "name": "codon_optimization.py",
+      "description": "Optimize codon usage for specific organisms",
+      "example_command": "python scripts/codon_optimization.py --input examples/data/sample_gene.fasta --species e_coli"
+    },
+    {
+      "name": "manufacturing_constraints.py",
+      "description": "Apply DNA synthesis provider constraints",
+      "example_command": "python scripts/manufacturing_constraints.py --input examples/data/sample_gene.fasta --provider gen9"
+    },
+    {
+      "name": "comprehensive_optimization.py",
+      "description": "Complete multi-objective optimization workflow",
+      "example_command": "python scripts/comprehensive_optimization.py --input examples/data/sample_gene.fasta --species e_coli --gc-target 0.5"
+    }
+  ],
+  "demo_data": [
+    {
+      "file": "sample_gene.fasta",
+      "description": "Sample coding sequence with restriction sites, homopolymers, and suboptimal codons (~720 bp)",
+      "used_by": ["restriction_site_removal", "codon_optimization", "manufacturing_constraints", "comprehensive_optimization"]
+    },
+    {
+      "file": "high_gc_sequence.fasta",
+      "description": "High GC content sequence for testing GC optimization (~400 bp, ~100% GC)",
+      "used_by": ["gc_content_optimization"]
+    },
+    {
+      "file": "example_sequence.gbk",
+      "description": "GenBank example with annotations from DnaChisel repository",
+      "used_by": ["GenBank format testing"]
+    },
+    {
+      "file": "record.gb",
+      "description": "Multi-objective optimization example from DnaChisel repository",
+      "used_by": ["comprehensive_optimization"]
+    }
+  ],
+  "configs": [
+    {
+      "file": "restriction_site_removal_config.json",
+      "description": "Enzyme sets and optimization settings",
+      "parameters": ["enzyme_sets", "default_enzymes", "optimization_params"]
+    },
+    {
+      "file": "gc_content_optimization_config.json",
+      "description": "GC content presets and window settings",
+      "parameters": ["gc_presets", "window_sizes", "target_ranges"]
+    },
+    {
+      "file": "codon_optimization_config.json",
+      "description": "Species settings and codon tables",
+      "parameters": ["species_configs", "optimization_methods", "codon_tables"]
+    },
+    {
+      "file": "manufacturing_constraints_config.json",
+      "description": "Provider-specific constraints and limits",
+      "parameters": ["provider_constraints", "homopolymer_limits", "gc_ranges"]
+    },
+    {
+      "file": "comprehensive_optimization_config.json",
+      "description": "Multi-objective optimization presets",
+      "parameters": ["optimization_presets", "constraint_combinations"]
+    },
+    {
+      "file": "default_config.json",
+      "description": "Global defaults and metadata",
+      "parameters": ["global_settings", "file_formats", "logging_config"]
+    }
+  ],
+  "installation": {
+    "python_version": "3.12",
+    "package_manager": "mamba (preferred) or conda",
+    "key_dependencies": ["dnachisel=3.2.16", "biopython=1.86", "fastmcp", "loguru"],
+    "environment_path": "./env"
+  },
+  "testing": {
+    "test_script": "tests/test_mcp.py",
+    "example_tested": "restriction_site_removal.py with sample_gene.fasta",
+    "test_result": "✅ Success - 731 bp sequence, 9 nucleotide changes (1.23%), 1 violation fixed"
+  },
+  "supported_organisms": [
+    "e_coli", "s_cerevisiae", "b_subtilis", "h_sapiens", "c_elegans", "d_melanogaster"
+  ],
+  "supported_providers": [
+    "gen9", "idtdna", "twist", "genscript"
+  ],
+  "total_tools": 14,
+  "sync_tools": 8,
+  "submit_tools": 6
+}

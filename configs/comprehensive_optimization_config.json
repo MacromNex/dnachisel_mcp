@@ -1,0 +1,77 @@
+{
+  "_description": "Configuration for comprehensive DNA optimization",
+  "_source": "Extracted from examples/use_case_5_comprehensive_optimization.py",
+
+  "species": "e_coli",
+  "available_species": [
+    "e_coli", "s_cerevisiae", "b_subtilis",
+    "h_sapiens", "c_elegans", "d_melanogaster"
+  ],
+  "gc_target": 0.5,
+  "default_protein_length": 800,
+  "manufacturing_provider": "gen9",
+  "optimization_phases": ["constraints", "objectives"],
+  "output_format": "fasta",
+  "verify_translation": true,
+
+  "manufacturing_constraints": {
+    "restriction_sites": ["BsaI_site", "BsmBI_site", "AarI_site"],
+    "homopolymers": {"A": 8, "T": 8, "G": 6, "C": 6},
+    "gc_global": [0.25, 0.75],
+    "gc_window": [0.15, 0.85, 50]
+  },
+
+  "optimization_weights": {
+    "codon_optimization": 1.0,
+    "gc_content": 1000,
+    "manufacturing_compliance": 1.0,
+    "translation_preservation": 10000
+  },
+
+  "presets": {
+    "bacterial_expression": {
+      "species": "e_coli",
+      "gc_target": 0.5,
+      "manufacturing_provider": "gen9"
+    },
+    "yeast_expression": {
+      "species": "s_cerevisiae",
+      "gc_target": 0.45,
+      "manufacturing_provider": "idtdna"
+    },
+    "mammalian_expression": {
+      "species": "h_sapiens",
+      "gc_target": 0.5,
+      "manufacturing_provider": "twist"
+    },
+    "high_gc_optimization": {
+      "species": "e_coli",
+      "gc_target": 0.65,
+      "manufacturing_provider": "gen9"
+    },
+    "low_gc_optimization": {
+      "species": "e_coli",
+      "gc_target": 0.35,
+      "manufacturing_provider": "idtdna"
+    }
+  },
+
+  "optimization": {
+    "max_iterations": 2000,
+    "random_seed": 42,
+    "constraint_resolution_first": true,
+    "objective_optimization_second": true
+  },
+
+  "validation": {
+    "check_start_codons": true,
+    "check_stop_codons": true,
+    "check_internal_stops": true,
+    "verify_protein_sequences": true,
+    "minimum_success_criteria": {
+      "constraints_satisfied": true,
+      "proteins_maintained": true,
+      "gc_within_target": true
+    }
+  }
+}

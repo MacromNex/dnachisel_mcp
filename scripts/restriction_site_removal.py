@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""
+Script: restriction_site_removal.py
+Description: Remove restriction enzyme sites from DNA sequences
+
+Original Use Case: examples/use_case_1_restriction_site_removal.py
+Dependencies Removed: Simplified Bio.Restriction handling
+Dependencies Minimized: Only essential dnachisel imports
+
+Usage:
+    python scripts/restriction_site_removal.py --input <input_file> --output <output_file>
+
+Example:
+    python scripts/restriction_site_removal.py --input examples/data/sample_gene.fasta --output results/no_restriction_sites.fasta
+"""
+
+# ==============================================================================
+# Minimal Imports (only essential packages)
+# ==============================================================================
+import argparse
+from pathlib import Path
+from typing import Union, Optional, Dict, Any, List
+import json
+import sys
+
+# Essential DNAChisel imports
+from dnachisel import DnaOptimizationProblem, AvoidPattern, random_dna_sequence
+
+# ==============================================================================
+# Configuration (extracted from use case)
+# ==============================================================================
+DEFAULT_CONFIG = {
+    "default_enzymes": [
+        "BsaI", "BsmBI", "AarI", "BbsI", "BtgZI", "SapI",
+        "EcoRI", "HindIII", "BamHI", "XhoI"  # Common 6bp enzymes
+    ],
+    "max_enzymes": 10,  # Limit for performance
+    "output_format": "fasta"
+}
+
+# ==============================================================================
+# Inlined Utility Functions (simplified from repo)
+# ==============================================================================
+def load_fasta(file_path: Path) -> str:
+    """Load DNA sequence from FASTA file. Simplified from repo I/O functions."""
+    try:
+        with open(file_path, 'r') as f:
+            content = f.read().strip()
+            # Simple FASTA parser
+            if content.startswith('>'):
+                lines = content.split('\n')
+                sequence = ''.join(lines[1:]).replace(' ', '').replace('\n', '')
+            else:
+                sequence = content.replace('\n', '').replace(' ', '')
+
+            # Validate DNA sequence
+            valid_chars = set('ATCG')
+            if not all(c.upper() in valid_chars for c in sequence):
+                raise ValueError("Invalid DNA sequence - contains non-ATCG characters")
+
+            return sequence.upper()
+    except Exception as e:
+        raise FileNotFoundError(f"Could not load sequence from {file_path}: {e}")
+
+def save_fasta(sequence: str, file_path: Path, header: str = "optimized_sequence") -> None:
+    """Save DNA sequence to FASTA file. Simplified from repo I/O functions."""
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(file_path, 'w') as f:
+        f.write(f">{header}\n")
+        # Write sequence in 80 character lines
+        for i in range(0, len(sequence), 80):
+            f.write(sequence[i:i+80] + '\n')
+
+def create_enzyme_constraints(enzyme_names: List[str]) -> List[AvoidPattern]:
+    """Create AvoidPattern constraints for enzyme sites."""
+    constraints = []
+    for enzyme in enzyme_names:
+        try:
+            # Try different patterns for enzyme recognition
+            patterns_to_try = [
+                f"{enzyme}_site",
+                enzyme.upper(),
+                enzyme.lower()
+            ]
+
+            constraint_added = False
+            for pattern in patterns_to_try:
+                try:
+                    constraints.append(AvoidPattern(pattern))
+                    constraint_added = True
+                    break
+                except:
+                    continue
+
+            if not constraint_added:
+                print(f"Warning: Could not create constraint for enzyme {enzyme}")
+
+        except Exception as e:
+            print(f"Warning: Failed to create constraint for enzyme {enzyme}: {e}")
+
+    return constraints
+
+# ==============================================================================
+# Core Function (main logic extracted from use case)
+# ==============================================================================
+def run_restriction_site_removal(
+    input_file: Union[str, Path],
+    output_file: Optional[Union[str, Path]] = None,
+    config: Optional[Dict[str, Any]] = None,
+    enzyme_names: Optional[List[str]] = None,
+    **kwargs
+) -> Dict[str, Any]:
+    """
+    Remove restriction enzyme sites from DNA sequences.
+
+    Args:
+        input_file: Path to input FASTA file or DNA sequence string
+        output_file: Path to save output (optional)
+        config: Configuration dict (uses DEFAULT_CONFIG if not provided)
+        enzyme_names: List of specific enzymes to avoid
+        **kwargs: Override specific config parameters
+
+    Returns:
+        Dict containing:
+            - result: Optimized DNA sequence
+            - output_file: Path to output file (if saved)
+            - metadata: Optimization metadata
+            - statistics: Optimization statistics
+
+    Example:
+        >>> result = run_restriction_site_removal("input.fasta", "output.fasta")
+        >>> print(result['statistics']['changed'])
+    """
+    # Setup
+    input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
+    config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+
+    # Load input sequence
+    if input_path and input_path.exists():
+        sequence = load_fasta(input_path)
+        input_source = str(input_path)
+    elif isinstance(input_file, str) and len(input_file) > 10 and not input_file.endswith(('.fasta', '.fa', '.txt')):
+        # Assume it's a DNA sequence string
+        sequence = input_file.upper().replace(' ', '').replace('\n', '')
+        input_source = "direct_sequence"
+    else:
+        raise FileNotFoundError(f"Input file not found: {input_file}")
+
+    # Determine enzymes to avoid
+    if enzyme_names is None:
+        enzyme_names = config["default_enzymes"][:config["max_enzymes"]]
+
+    # Create optimization constraints
+    constraints = create_enzyme_constraints(enzyme_names)
+
+    if not constraints:
+        raise ValueError("No valid enzyme constraints could be created")
+
+    # Create and solve optimization problem
+    problem = DnaOptimizationProblem(
+        sequence=sequence,
+        constraints=constraints,
+        logger=None
+    )
+
+    # Check initial constraint violations
+    initial_evaluations = problem.constraints_evaluations()
+    initial_violations = [c for c in initial_evaluations if not c.passes]
+
+    # Resolve constraints
+    problem.resolve_constraints()
+
+    # Get results
+    final_sequence = problem.sequence
+    final_evaluations = problem.constraints_evaluations()
+    final_violations = [c for c in final_evaluations if not c.passes]
+
+    # Calculate statistics
+    changes = sum(1 for a, b in zip(sequence, final_sequence) if a != b)
+    statistics = {
+        "sequence_length": len(sequence),
+        "enzymes_targeted": len(enzyme_names),
+        "constraints_created": len(constraints),
+        "initial_violations": len(initial_violations),
+        "final_violations": len(final_violations),
+        "nucleotide_changes": changes,
+        "change_percentage": round(100 * changes / len(sequence), 2),
+        "optimization_successful": len(final_violations) == 0,
+        "sequence_changed": sequence != final_sequence
+    }
+
+    # Save output if requested
+    output_path = None
+    if output_file:
+        output_path = Path(output_file)
+        header = f"no_restriction_sites_targeted_{len(enzyme_names)}_enzymes"
+        save_fasta(final_sequence, output_path, header)
+
+    return {
+        "result": final_sequence,
+        "output_file": str(output_path) if output_path else None,
+        "metadata": {
+            "input_source": input_source,
+            "enzymes_targeted": enzyme_names,
+            "config": config,
+            "tool": "restriction_site_removal"
+        },
+        "statistics": statistics
+    }
+
+# ==============================================================================
+# CLI Interface
+# ==============================================================================
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument('--input', '-i', required=True,
+                       help='Input FASTA file or DNA sequence')
+    parser.add_argument('--output', '-o',
+                       help='Output FASTA file path')
+    parser.add_argument('--config', '-c',
+                       help='Config file (JSON)')
+    parser.add_argument('--enzyme', '-e', action='append',
+                       help='Specific enzyme to avoid (can use multiple times)')
+    parser.add_argument('--max-enzymes', type=int, default=10,
+                       help='Maximum number of enzymes to target (default: 10)')
+    parser.add_argument('--list-enzymes', action='store_true',
+                       help='List default enzymes and exit')
+
+    args = parser.parse_args()
+
+    # List enzymes option
+    if args.list_enzymes:
+        print("Default enzymes targeted:")
+        for enzyme in DEFAULT_CONFIG["default_enzymes"]:
+            print(f"  - {enzyme}")
+        return
+
+    # Load config if provided
+    config = None
+    if args.config:
+        with open(args.config) as f:
+            config = json.load(f)
+
+    # Override config with CLI args
+    if config is None:
+        config = {}
+    if args.max_enzymes != 10:
+        config["max_enzymes"] = args.max_enzymes
+
+    # Run optimization
+    try:
+        result = run_restriction_site_removal(
+            input_file=args.input,
+            output_file=args.output,
+            config=config,
+            enzyme_names=args.enzyme
+        )
+
+        # Print results
+        stats = result['statistics']
+        print("\n" + "="*50)
+        print("RESTRICTION SITE REMOVAL RESULTS")
+        print("="*50)
+        print(f"Input sequence length: {stats['sequence_length']} bp")
+        print(f"Enzymes targeted: {stats['enzymes_targeted']}")
+        print(f"Constraints created: {stats['constraints_created']}")
+        print(f"Initial violations: {stats['initial_violations']}")
+        print(f"Final violations: {stats['final_violations']}")
+        print(f"Nucleotide changes: {stats['nucleotide_changes']} ({stats['change_percentage']}%)")
+        print(f"Optimization successful: {stats['optimization_successful']}")
+        print(f"Sequence changed: {stats['sequence_changed']}")
+
+        if result['output_file']:
+            print(f"\n✅ Optimized sequence saved to: {result['output_file']}")
+        else:
+            print(f"\n✅ Optimization completed successfully")
+            print("First 100 characters of optimized sequence:")
+            print(result['result'][:100])
+
+        return result
+
+    except Exception as e:
+        print(f"\n❌ Error: {e}")
+        sys.exit(1)
+
+if __name__ == '__main__':
+    main()

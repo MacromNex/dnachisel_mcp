@@ -1,0 +1,47 @@
+{
+  "_description": "Configuration for codon optimization",
+  "_source": "Extracted from examples/use_case_3_codon_optimization.py",
+
+  "species": "e_coli",
+  "available_species": [
+    "e_coli", "s_cerevisiae", "b_subtilis",
+    "h_sapiens", "c_elegans", "d_melanogaster"
+  ],
+  "default_protein_length": 400,
+  "output_format": "fasta",
+  "verify_translation": true,
+
+  "species_info": {
+    "e_coli": {
+      "name": "Escherichia coli",
+      "description": "Bacterial expression system, commonly used for recombinant protein production"
+    },
+    "s_cerevisiae": {
+      "name": "Saccharomyces cerevisiae",
+      "description": "Baker's yeast, eukaryotic expression system"
+    },
+    "b_subtilis": {
+      "name": "Bacillus subtilis",
+      "description": "Gram-positive bacterium, alternative bacterial expression system"
+    },
+    "h_sapiens": {
+      "name": "Homo sapiens",
+      "description": "Human codon usage, for mammalian cell expression"
+    },
+    "c_elegans": {
+      "name": "Caenorhabditis elegans",
+      "description": "Nematode model organism"
+    },
+    "d_melanogaster": {
+      "name": "Drosophila melanogaster",
+      "description": "Fruit fly model organism"
+    }
+  },
+
+  "optimization": {
+    "max_iterations": 1000,
+    "random_seed": 42,
+    "preserve_start_codon": true,
+    "preserve_stop_codon": true
+  }
+}

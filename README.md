@@ -226,14 +226,14 @@ claude mcp list
 
 ### Option 3: Configure in settings.json
 
-Add to `~/.claude/settings.json`:
+Add to `~/.claude/settings.json` (replace `/absolute/path/to` with where you cloned this repo):
 
 ```json
 {
   "mcpServers": {
     "DnaChisel": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/src/server.py"]
+      "command": "/absolute/path/to/dnachisel_mcp/env/bin/python",
+      "args": ["/absolute/path/to/dnachisel_mcp/src/server.py"]
     }
   }
 }
@@ -304,8 +304,8 @@ Add to `~/.gemini/settings.json`:
 {
   "mcpServers": {
     "DnaChisel": {
-      "command": "/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/env/bin/python",
-      "args": ["/home/xux/Desktop/NucleicMCP/NucleicMCP/tool-mcps/dnachisel_mcp/src/server.py"]
+      "command": "/absolute/path/to/dnachisel_mcp/env/bin/python",
+      "args": ["/absolute/path/to/dnachisel_mcp/src/server.py"]
     }
   }
 }

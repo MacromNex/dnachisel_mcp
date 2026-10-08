@@ -216,10 +216,14 @@ def main():
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument('--input', '-i', required=True,
+    parser.add_argument('--input', '-i',
                        help='Input FASTA file or DNA sequence')
+    parser.add_argument('--inputs',
+                       help='Comma-separated input files for batch processing')
     parser.add_argument('--output', '-o',
                        help='Output FASTA file path')
+    parser.add_argument('--output-dir',
+                       help='Output directory for batch processing')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
     parser.add_argument('--enzyme', '-e', action='append',
@@ -238,6 +242,9 @@ def main():
             print(f"  - {enzyme}")
         return
 
+    if not args.input and not args.inputs:
+        parser.error('one of --input/-i or --inputs is required')
+
     # Load config if provided
     config = None
     if args.config:
@@ -249,6 +256,29 @@ def main():
         config = {}
     if args.max_enzymes != 10:
         config["max_enzymes"] = args.max_enzymes
+
+    # Batch mode: one job processes many files
+    if args.inputs:
+        files = [f.strip() for f in args.inputs.split(',') if f.strip()]
+        out_dir = Path(args.output_dir) if args.output_dir else Path('results') / 'batch_restriction'
+        failures = []
+        for f in files:
+            try:
+                res = run_restriction_site_removal(
+                    input_file=f,
+                    output_file=out_dir / f"{Path(f).stem}_restriction_removed.fasta",
+                    config=config,
+                    enzyme_names=args.enzyme
+                )
+                print(f"  [{Path(f).name}] ok -> {res['output_file']}")
+            except Exception as e:
+                failures.append((f, str(e)))
+                print(f"  [{Path(f).name}] FAILED: {e}")
+        print(f"\nBatch complete: {len(files) - len(failures)}/{len(files)} succeeded")
+        if failures:
+            print(f"❌ {len(failures)} of {len(files)} file(s) failed")
+            sys.exit(1)
+        return
 
     # Run optimization
     try:

@@ -98,7 +98,7 @@ class JobManager:
                             cmd.extend([f"--{key.replace('_', '-')}", str(value)])
 
                 # Set output paths if not provided
-                if "output" not in args and "output_file" not in args:
+                if "output" not in args and "output_file" not in args and "output_dir" not in args:
                     output_file = job_dir / "output.fasta"
                     cmd.extend(["--output", str(output_file)])
 

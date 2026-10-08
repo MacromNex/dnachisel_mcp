@@ -87,9 +87,9 @@ bash quick_setup.sh
 ```
 
 This will automatically:
-- Create a conda/mamba environment (or venv as fallback)
-- Install DnaChisel with all optional dependencies
-- Install MCP and utility dependencies
+- Create a conda/mamba environment (or venv as fallback), reusing `./env` if it already exists
+- Clone DnaChisel into `repo/` if it is missing
+- Install DnaChisel (reports extras) and the MCP/test dependencies
 
 ### Manual Installation (Alternative)
 
@@ -100,8 +100,14 @@ If you prefer manual installation:
 mamba create -p ./env python=3.12 pip -y
 mamba activate ./env
 
-# Install DNA Chisel with all optional dependencies
-pip install -e repo/DnaChisel[reports,tests]
+# Fetch the DNA Chisel library (repo/ is gitignored - it is not in this repo)
+git clone https://github.com/Edinburgh-Genome-Foundry/DnaChisel.git repo/DnaChisel
+
+# Install DNA Chisel with the reports extras.
+# NOTE: do NOT use [reports,tests] on Python 3.12 - the 'tests' extra pulls
+# genome_collector, whose ez_setup-based sdist fails to build.
+pip install -e "repo/DnaChisel[reports]"
+pip install pytest pytest-cov geneblocks primer3-py
 
 # Install MCP dependencies
 pip install --force-reinstall --no-cache-dir fastmcp loguru click pandas

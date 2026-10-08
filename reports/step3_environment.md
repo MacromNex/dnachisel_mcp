@@ -67,8 +67,11 @@ mamba create -p ./env python=3.12 pip -y
 
 ### Package Installation
 ```bash
-# DNA Chisel with all optional dependencies
-pip install -e repo/DnaChisel[reports,tests]
+# DNA Chisel with the reports extras.
+# ([reports,tests] does not build on Python 3.12: genome_collector's ez_setup sdist fails)
+git clone https://github.com/Edinburgh-Genome-Foundry/DnaChisel.git repo/DnaChisel
+pip install -e "repo/DnaChisel[reports]"
+pip install pytest pytest-cov geneblocks primer3-py
 
 # MCP framework dependencies
 pip install --force-reinstall --no-cache-dir fastmcp loguru click pandas

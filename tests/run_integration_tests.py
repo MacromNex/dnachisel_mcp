@@ -441,7 +441,9 @@ def main():
     results = runner.run_all_tests()
 
     # Save results
-    report_path = Path("reports/step7_integration_tests.json")
+    # Write under test_results/ (gitignored) so running the tests never dirties
+    # the tracked reports/ directory.
+    report_path = Path("test_results/step7_integration_tests.json")
     report_path.parent.mkdir(exist_ok=True)
 
     with open(report_path, 'w') as f:

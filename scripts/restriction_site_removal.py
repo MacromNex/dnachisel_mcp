@@ -71,33 +71,36 @@ def save_fasta(sequence: str, file_path: Path, header: str = "optimized_sequence
         for i in range(0, len(sequence), 80):
             f.write(sequence[i:i+80] + '\n')
 
+def _validate_enzyme_names(enzyme_names: List[str]) -> List[str]:
+    """Ensure every name is a real Bio.Restriction enzyme.
+
+    DNAChisel resolves '<Name>_site' through Bio.Restriction, but an unknown
+    name is silently accepted as a literal pattern (which can never match DNA),
+    producing a false "0 violations, success". Reject unknown names up front.
+    """
+    from Bio.Restriction import AllEnzymes
+    known = {enzyme.__name__ for enzyme in AllEnzymes}
+    unknown = [name for name in enzyme_names if name not in known]
+    if unknown:
+        raise ValueError(
+            "Unknown restriction enzyme(s): " + ", ".join(unknown)
+            + ". Use --list-enzymes or a Bio.Restriction enzyme name."
+        )
+    return enzyme_names
+
 def create_enzyme_constraints(enzyme_names: List[str]) -> List[AvoidPattern]:
-    """Create AvoidPattern constraints for enzyme sites."""
+    """Create AvoidPattern constraints for enzyme sites.
+
+    Each name is resolved with the '<Name>_site' DNAChisel pattern. This fails
+    loudly for names that are not real enzymes instead of falling back to a
+    meaningless literal pattern.
+    """
     constraints = []
     for enzyme in enzyme_names:
         try:
-            # Try different patterns for enzyme recognition
-            patterns_to_try = [
-                f"{enzyme}_site",
-                enzyme.upper(),
-                enzyme.lower()
-            ]
-
-            constraint_added = False
-            for pattern in patterns_to_try:
-                try:
-                    constraints.append(AvoidPattern(pattern))
-                    constraint_added = True
-                    break
-                except:
-                    continue
-
-            if not constraint_added:
-                print(f"Warning: Could not create constraint for enzyme {enzyme}")
-
+            constraints.append(AvoidPattern(f"{enzyme}_site"))
         except Exception as e:
-            print(f"Warning: Failed to create constraint for enzyme {enzyme}: {e}")
-
+            raise ValueError(f"Could not create constraint for enzyme {enzyme}: {e}") from e
     return constraints
 
 # ==============================================================================
@@ -149,6 +152,8 @@ def run_restriction_site_removal(
     # Determine enzymes to avoid
     if enzyme_names is None:
         enzyme_names = config["default_enzymes"][:config["max_enzymes"]]
+
+    enzyme_names = _validate_enzyme_names(enzyme_names)
 
     # Create optimization constraints
     constraints = create_enzyme_constraints(enzyme_names)

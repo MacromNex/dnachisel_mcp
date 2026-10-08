@@ -15,6 +15,7 @@ MCP_ROOT = SCRIPT_DIR.parent
 SCRIPTS_DIR = MCP_ROOT / "scripts"
 sys.path.insert(0, str(SCRIPT_DIR))
 sys.path.insert(0, str(SCRIPTS_DIR))
+sys.path.insert(0, str(MCP_ROOT))
 
 from jobs.manager import job_manager
 from loguru import logger
@@ -399,20 +400,23 @@ def validate_dna_sequence(sequence: str) -> dict:
         Dictionary with validation results and sequence statistics
     """
     try:
-        from scripts.lib.utils import validate_dna_sequence
+        from scripts.lib.utils import validate_dna_sequence as validate_seq
         from scripts.lib.analysis import calculate_sequence_statistics
 
-        # Validate sequence
-        is_valid = validate_dna_sequence(sequence, allow_ambiguous=False)
+        # Validate sequence. validate_dna_sequence returns a dict, not a bool.
+        validation = validate_seq(sequence, allow_ambiguous=False)
 
-        if not is_valid:
+        if not validation.get("is_valid", False):
             return {
                 "status": "error",
-                "error": "Invalid DNA sequence. Only A, T, G, C nucleotides allowed."
+                "error": "Invalid DNA sequence. Only A, T, G, C nucleotides allowed.",
+                "invalid_chars": sorted(validation.get("invalid_chars", [])),
+                "warnings": list(validation.get("warnings", [])),
             }
 
-        # Calculate statistics
-        stats = calculate_sequence_statistics(sequence, sequence)  # Same for both since no optimization yet
+        # Calculate statistics (coerce numpy scalars to plain floats for transport)
+        stats = calculate_sequence_statistics(sequence, sequence)
+        stats = {k: float(v) if isinstance(v, float) else v for k, v in stats.items()}
 
         return {
             "status": "success",

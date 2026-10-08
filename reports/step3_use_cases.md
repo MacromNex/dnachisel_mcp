@@ -66,7 +66,7 @@ python examples/use_case_1_restriction_site_removal.py --enzyme BsaI --enzyme Bs
 **Example Usage:**
 ```bash
 python examples/use_case_2_gc_content_optimization.py --input examples/data/high_gc_sequence.fasta --gc-min 0.4 --gc-max 0.6
-python examples/use_case_2_gc_content_optimization.py --gc-target 0.5 --window-size 50
+python examples/use_case_2_gc_content_optimization.py --gc-min 0.4 --gc-max 0.6 --window-size 50
 ```
 
 **Example Data**: `examples/data/high_gc_sequence.fasta`
@@ -100,7 +100,7 @@ python examples/use_case_2_gc_content_optimization.py --gc-target 0.5 --window-s
 **Example Usage:**
 ```bash
 python examples/use_case_3_codon_optimization.py --input examples/data/sample_gene.fasta --species e_coli
-python examples/use_case_3_codon_optimization.py --species h_sapiens --start 100 --end 500
+python examples/use_case_3_codon_optimization.py --species h_sapiens --start 100 --end 499
 ```
 
 **Example Data**: `examples/data/sample_gene.fasta`

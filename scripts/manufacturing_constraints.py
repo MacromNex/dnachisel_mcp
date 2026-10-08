@@ -158,9 +158,9 @@ def analyze_constraint_violations(problem) -> Dict[str, Any]:
 
     violation_details = []
     for violation in violations:
-        constraint_str = str(violation.constraint).lower()
+        constraint_str = str(violation.specification).lower()
         detail = {
-            "constraint": str(violation.constraint),
+            "constraint": str(violation.specification),
             "passes": violation.passes,
             "message": getattr(violation, 'message', 'No message')
         }

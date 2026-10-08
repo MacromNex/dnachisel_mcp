@@ -387,12 +387,12 @@ These tools return a job_id for tracking (> 45 seconds):
 ```bash
 python scripts/restriction_site_removal.py \
   --input examples/data/sample_gene.fasta \
-  --output results/example1/
+  --output results/example1/restriction_optimized.fasta
 ```
 
 **Using MCP (in Claude Code):**
 ```
-Use remove_restriction_sites to process @examples/data/sample_gene.fasta and save results to results/example1/
+Use remove_restriction_sites to process @examples/data/sample_gene.fasta and save results to results/example1/restriction_optimized.fasta
 ```
 
 **Expected Output:**
@@ -408,7 +408,7 @@ Use remove_restriction_sites to process @examples/data/sample_gene.fasta and sav
 python scripts/gc_content_optimization.py \
   --input examples/data/high_gc_sequence.fasta \
   --gc-min 0.4 --gc-max 0.6 \
-  --output results/example2/
+  --output results/example2/gc_optimized.fasta
 ```
 
 **Using MCP (in Claude Code):**
@@ -430,7 +430,7 @@ Run optimize_gc_content on @examples/data/high_gc_sequence.fasta with gc_min 0.4
 python scripts/codon_optimization.py \
   --input examples/data/sample_gene.fasta \
   --species e_coli \
-  --output results/example3/
+  --output results/example3/codon_optimized.fasta
 ```
 
 **Using MCP (in Claude Code):**
@@ -450,7 +450,7 @@ Submit codon optimization for @examples/data/sample_gene.fasta targeting e_coli
 **Using Script:**
 ```bash
 for f in examples/data/*.fasta; do
-  python scripts/restriction_site_removal.py --input "$f" --output results/batch/
+  python scripts/restriction_site_removal.py --input "$f" --output "results/batch/$(basename "$f")"
 done
 ```
 

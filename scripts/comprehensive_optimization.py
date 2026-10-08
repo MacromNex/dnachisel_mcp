@@ -289,8 +289,8 @@ def run_comprehensive_optimization(
 
     # 2. Translation constraints (maintain protein sequences)
     translation_constraints = []
-    for start, end, strand in region_validation["valid_regions"]:
-        location = (start, end, strand)
+    for region_info in region_validation["valid_regions"]:
+        location = (region_info["start"], region_info["end"], region_info["strand"])
         try:
             translation_constraints.append(EnforceTranslation(location=location))
         except:
@@ -305,8 +305,8 @@ def run_comprehensive_optimization(
 
     # 1. Codon optimization for target species
     codon_objectives = []
-    for start, end, strand in region_validation["valid_regions"]:
-        location = (start, end, strand)
+    for region_info in region_validation["valid_regions"]:
+        location = (region_info["start"], region_info["end"], region_info["strand"])
         try:
             codon_objectives.append(CodonOptimize(species=config["species"], location=location))
         except:

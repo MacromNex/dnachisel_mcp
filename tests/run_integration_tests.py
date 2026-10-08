@@ -42,6 +42,7 @@ class MCPTestRunner:
             "summary": {}
         }
         self.job_ids = []  # Track jobs for cleanup
+        self.issues = []   # Human-readable issues collected during the run
 
     def log(self, message: str, status: str = "INFO"):
         """Log a message with timestamp."""

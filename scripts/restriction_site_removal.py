@@ -308,6 +308,10 @@ def main():
         print(f"Optimization successful: {stats['optimization_successful']}")
         print(f"Sequence changed: {stats['sequence_changed']}")
 
+        if not stats['optimization_successful']:
+            print("\n❌ Optimization did not satisfy all constraints - see details above")
+            sys.exit(1)
+
         if result['output_file']:
             print(f"\n✅ Optimized sequence saved to: {result['output_file']}")
         else:

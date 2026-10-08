@@ -396,6 +396,10 @@ def main():
         print(f"  Optimization successful: {stats['optimization_successful']}")
         print(f"  All constraints satisfied: {stats['constraints_satisfied']}")
 
+        if not stats['optimization_successful']:
+            print("\n❌ Optimization did not satisfy all constraints - see details above")
+            sys.exit(1)
+
         if result['output_file']:
             print(f"\n✅ Manufacturing-compliant sequence saved to: {result['output_file']}")
         else:

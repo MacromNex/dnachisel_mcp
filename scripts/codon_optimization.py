@@ -394,6 +394,10 @@ def main():
                 print(f"  Position {change['position']}: {change['original_codon']} -> {change['optimized_codon']} " +
                       f"({change['original_aa']} -> {change['optimized_aa']}){silent_marker}")
 
+        if not stats['optimization_successful']:
+            print("\n❌ Optimization did not satisfy all constraints - see details above")
+            sys.exit(1)
+
         if result['output_file']:
             print(f"\n✅ Optimized sequence saved to: {result['output_file']}")
         else:

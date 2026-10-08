@@ -567,6 +567,10 @@ def main():
         print(f"  Codon optimization objectives: {phase_summary['codon_objectives']}")
         print(f"  GC content objectives: {phase_summary['gc_objectives']}")
 
+        if not stats['optimization_successful']:
+            print("\n❌ Optimization did not satisfy all constraints - see details above")
+            sys.exit(1)
+
         if result['output_file']:
             print(f"\n✅ Comprehensively optimized sequence saved to: {result['output_file']}")
         else:

@@ -291,27 +291,42 @@ class MCPTestRunner:
             self.job_ids.append(job_id)
             self.log(f"Job submitted: {job_id}", "INFO")
 
-            # Check job status
+            # Poll until the job reaches a terminal status. Submission alone
+            # is not success: we require terminal completed + a real artifact.
+            deadline = time.time() + 180
             status_result = get_job_status(job_id)
+            while status_result.get("status") in ("pending", "running") and time.time() < deadline:
+                time.sleep(1)
+                status_result = get_job_status(job_id)
 
-            success = (
-                isinstance(status_result, dict) and
-                status_result.get("job_id") == job_id and
-                "status" in status_result
-            )
+            terminal = status_result.get("status")
+            artifact_info = None
+            artifact_ok = False
+            if terminal == "completed":
+                from server import get_job_result
+                job_detail = get_job_result(job_id)
+                out_file = job_detail.get("output_file")
+                if out_file and Path(out_file).exists():
+                    content = Path(out_file).read_text().strip()
+                    artifact_ok = content.startswith(">") and len(content) > 1
+                    artifact_info = {"output_file": out_file, "bytes": Path(out_file).stat().st_size}
+
+            success = terminal == "completed" and artifact_ok
 
             self.results["tests"]["job_submission"] = {
                 "status": "passed" if success else "failed",
                 "job_id": job_id,
+                "terminal_status": terminal,
+                "artifact": artifact_info,
                 "submission_result": job_result,
                 "status_result": status_result
             }
 
             if success:
-                self.log("Job submission workflow working", "PASS")
+                self.log(f"Job {job_id} completed with artifact", "PASS")
             else:
-                self.log("Job status check failed", "FAIL")
-                self.issues.append("Job submission workflow failed")
+                self.log(f"Job did not complete successfully (status={terminal})", "FAIL")
+                self.issues.append(f"Job submission workflow failed (status={terminal})")
 
             return success
 

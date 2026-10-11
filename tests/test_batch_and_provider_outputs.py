@@ -1,0 +1,128 @@
+"""Semantic checks for batch execution, GC window constraints and providers.
+
+Complements tests/test_semantic_outputs.py: these cover the paths that file
+output does not obviously reveal (per-file batch results, sliding-window GC,
+and all four synthesis-provider specifications).
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from Bio import SeqIO
+from Bio.Restriction import RestrictionBatch
+from Bio.Seq import Seq
+from dnachisel.biotools import gc_content
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+SAMPLE = PROJECT_ROOT / "examples" / "data" / "sample_gene.fasta"
+HIGHGC = PROJECT_ROOT / "examples" / "data" / "high_gc_sequence.fasta"
+
+sys.path.insert(0, str(PROJECT_ROOT))
+from scripts import manufacturing_constraints as mfg  # noqa: E402
+
+
+def load(path):
+    return str(SeqIO.read(str(path), "fasta").seq).upper()
+
+
+def run_script(script, *args):
+    proc = subprocess.run(
+        [PY, str(PROJECT_ROOT / "scripts" / script), *args],
+        capture_output=True, text=True, cwd=str(PROJECT_ROOT), check=False,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def cut_positions(seq, enzymes):
+    found = RestrictionBatch(list(enzymes)).search(Seq(seq))
+    return {e: p for e, p in found.items() if p}
+
+
+def bad_windows(seq, lo, hi, window):
+    bad = []
+    for i in range(0, max(1, len(seq) - window + 1)):
+        w = seq[i:i + window]
+        if len(w) < window:
+            break
+        g = (w.count("G") + w.count("C")) / len(w)
+        if not lo <= g <= hi:
+            bad.append(i)
+    return bad
+
+
+def longest_homopolymer(seq):
+    return max((len(m.group(0)) for m in re.finditer(r"(A+|T+|G+|C+)", seq)), default=0)
+
+
+def test_batch_gc_honours_requested_range(tmp_path):
+    out = tmp_path / "bgc"
+    code, log = run_script("gc_content_optimization.py", "--inputs", str(HIGHGC),
+                           "--gc-min", "0.45", "--gc-max", "0.55",
+                           "--output-dir", str(out))
+    assert code == 0, log
+    produced = list(out.glob("*.fasta"))
+    assert len(produced) == 1
+    assert 0.45 - 1e-9 <= gc_content(load(produced[0])) <= 0.55 + 1e-9
+
+
+def test_batch_restriction_leaves_no_sites_in_each_file(tmp_path):
+    out = tmp_path / "br"
+    code, log = run_script("restriction_site_removal.py",
+                           "--inputs", f"{SAMPLE},{HIGHGC}",
+                           "--output-dir", str(out))
+    assert code == 0, log
+    produced = sorted(out.glob("*.fasta"))
+    assert len(produced) == 2
+    for f in produced:
+        assert cut_positions(load(f), ["BsaI", "BsmBI", "AarI", "BbsI"]) == {}
+
+
+def test_batch_reports_partial_failure_with_nonzero_exit(tmp_path):
+    out = tmp_path / "partial"
+    code, log = run_script("restriction_site_removal.py",
+                           "--inputs", f"{SAMPLE},{tmp_path}/missing.fasta",
+                           "--output-dir", str(out))
+    assert code != 0, "a partially failed batch must not exit 0"
+    assert "1 of 2 file(s) failed" in log
+    assert len(list(out.glob("*.fasta"))) == 1, "the successful file must still be written"
+
+
+def test_gc_window_constraints_hold(tmp_path):
+    out = tmp_path / "g.fasta"
+    code, log = run_script("gc_content_optimization.py", "--input", str(HIGHGC),
+                           "--output", str(out), "--gc-min", "0.4", "--gc-max", "0.6",
+                           "--window-size", "50", "--window-gc-min", "0.25",
+                           "--window-gc-max", "0.8")
+    assert code == 0, log
+    res = load(out)
+    assert 0.4 - 1e-9 <= gc_content(res) <= 0.6 + 1e-9
+    assert bad_windows(res, 0.25, 0.8, 50) == []
+
+
+def test_every_provider_spec_holds(tmp_path):
+    for provider in ("gen9", "idtdna", "twist", "genscript"):
+        out = tmp_path / f"m_{provider}.fasta"
+        code, log = run_script("manufacturing_constraints.py", "--input", str(SAMPLE),
+                               "--output", str(out), "--provider", provider)
+        assert code == 0, log
+        res = load(out)
+        spec = mfg.PROVIDER_CONSTRAINTS[provider]
+        assert cut_positions(res, [s.replace("_site", "") for s in spec["restrictions"]]) == {}, provider
+        lo, hi = spec["gc_global"]
+        assert lo - 1e-9 <= gc_content(res) <= hi + 1e-9, provider
+        assert longest_homopolymer(res) <= max(spec["homopolymers"].values()), provider
+        wlo, whi, win = spec["gc_window"]
+        assert bad_windows(res, wlo, whi, win) == [], provider
+
+
+def test_ambiguous_and_invalid_string_inputs_are_reported_clearly(tmp_path):
+    code, log = run_script("restriction_site_removal.py", "--input",
+                           "ATGCATGCNNNATGCATGCATGC", "--output", str(tmp_path / "n.fasta"))
+    assert code == 1 and "unsupported characters ['N']" in log
+
+    code, log = run_script("restriction_site_removal.py", "--input",
+                           "ATGCXYZATGCATGCATGCATGC", "--output", str(tmp_path / "x.fasta"))
+    assert code == 1 and "neither an existing file nor a DNA sequence" in log

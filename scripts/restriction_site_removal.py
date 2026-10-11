@@ -157,7 +157,23 @@ def run_restriction_site_removal(
         input_source = str(input_path)
     elif isinstance(input_file, str) and _looks_like_dna(input_file):
         sequence = input_file.upper().replace(' ', '').replace('\n', '')
+        ambiguous = sorted(set(sequence) - set("ATCG"))
+        if ambiguous:
+            raise ValueError(
+                f"Input sequence contains unsupported characters {ambiguous}; "
+                "only A, T, G, C are supported (ambiguous IUPAC codes such as N "
+                "are not)."
+            )
         input_source = "direct_sequence"
+    elif input_file:
+        # A path/sequence WAS given but cannot be resolved.
+        text = str(input_file)
+        if any(sep in text for sep in ("/", "\\")) or Path(text).suffix:
+            raise FileNotFoundError(f"Input file not found: {input_file}")
+        raise ValueError(
+            "Input is neither an existing file nor a DNA sequence "
+            f"(only A, T, G, C are supported): {input_file!r}"
+        )
     else:
         raise FileNotFoundError(f"Input file not found: {input_file}")
 

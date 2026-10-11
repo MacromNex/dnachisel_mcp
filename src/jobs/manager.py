@@ -228,10 +228,14 @@ class JobManager:
             with open(log_file) as f:
                 lines = f.readlines()
 
+            # tail <= 0 (or None) means "all lines"; a negative value must not
+            # silently slice from the front (lines[-(-5):] == lines[5:]).
+            selected = lines if tail is None or tail <= 0 else lines[-tail:]
+
             return {
                 "status": "success",
                 "job_id": job_id,
-                "log_lines": lines[-tail:] if tail else lines,
+                "log_lines": selected,
                 "total_lines": len(lines)
             }
         except Exception as e:

@@ -244,3 +244,19 @@ def test_wrong_config_types_are_rejected(tmp_path):
                                "--output", str(tmp_path / f"o{i}.fasta"))
         assert code == 1, (script, cfg, log[-200:])
         assert expected in log, (script, cfg, log[-200:])
+
+
+def test_output_format_is_validated_not_ignored(tmp_path):
+    """'output_format' is declared in every DEFAULT_CONFIG - it must not be
+    silently ignored when a user asks for a format the scripts cannot write."""
+    bad = tmp_path / "fmt.json"
+    bad.write_text(json.dumps({"output_format": "json"}))
+    code, log = run_script("gc_content_optimization.py", "--config", str(bad),
+                           "--input", str(HIGHGC), "--output", str(tmp_path / "a.fasta"))
+    assert code == 1 and "output_format" in log and "fasta" in log.lower(), log[-200:]
+
+    ok = tmp_path / "fmt_ok.json"
+    ok.write_text(json.dumps({"output_format": "FASTA"}))
+    code, log = run_script("gc_content_optimization.py", "--config", str(ok),
+                           "--input", str(HIGHGC), "--output", str(tmp_path / "b.fasta"))
+    assert code == 0, log[-200:]

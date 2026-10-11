@@ -286,6 +286,8 @@ The scripts validate the config file at load time:
 - the top level must be a JSON object
 - parameter ranges/choices that have CLI flags are validated (e.g. GC content
   0-1, `--provider`/`--species` choices)
+- `output_format` must be `"fasta"` (only FASTA output is implemented; anything
+  else is rejected instead of being silently ignored)
 
 Keys the scripts do not read are ignored silently. `_description` / `_source`
 are metadata only, and the richer `presets` / `enzyme_sets` / `providers` /

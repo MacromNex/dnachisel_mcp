@@ -150,6 +150,12 @@ def run_gc_content_optimization(
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
+    _fmt = config.get("output_format")
+    if _fmt is not None and str(_fmt).lower() != "fasta":
+        raise ValueError(
+            f"Config key 'output_format' must be 'fasta' (only FASTA output is "
+            f"implemented; got {_fmt!r})"
+        )
     for _key in ['gc_min', 'gc_max', 'window_size', 'window_gc_min', 'window_gc_max']:
         _val = config.get(_key)
         if _val is not None and (isinstance(_val, bool) or not isinstance(_val, (int, float))):

@@ -334,8 +334,8 @@ def main():
                        help='Config file (JSON)')
     parser.add_argument('--species', '-s',
                        choices=DEFAULT_CONFIG["available_species"],
-                       default='e_coli',
-                       help='Target species for codon optimization')
+                       default=None,
+                       help='Target species for codon optimization (default: e_coli)')
     parser.add_argument('--start', type=int,
                        help='Start position for partial optimization (0-based)')
     parser.add_argument('--end', type=int,
@@ -343,7 +343,7 @@ def main():
     parser.add_argument('--strand', type=int, choices=[1, -1], default=1,
                        help='Strand for optimization (1 or -1, default: 1)')
     parser.add_argument('--length', '-l', type=int,
-                       default=DEFAULT_CONFIG["default_protein_length"],
+                       default=None,
                        help='Length of random protein to generate (if no input file)')
     parser.add_argument('--list-species', action='store_true',
                        help='List available species and exit')

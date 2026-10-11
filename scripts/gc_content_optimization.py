@@ -272,15 +272,15 @@ def main():
                        help='Output FASTA file path')
     parser.add_argument('--config', '-c',
                        help='Config file (JSON)')
-    parser.add_argument('--gc-min', type=float, default=0.4,
+    parser.add_argument('--gc-min', type=float, default=None,
                        help='Minimum global GC content (0.0-1.0, default: 0.4)')
-    parser.add_argument('--gc-max', type=float, default=0.6,
+    parser.add_argument('--gc-max', type=float, default=None,
                        help='Maximum global GC content (0.0-1.0, default: 0.6)')
-    parser.add_argument('--window-size', type=int, default=50,
+    parser.add_argument('--window-size', type=int, default=None,
                        help='Sliding window size (default: 50)')
-    parser.add_argument('--window-gc-min', type=float, default=0.25,
+    parser.add_argument('--window-gc-min', type=float, default=None,
                        help='Minimum window GC content (0.0-1.0, default: 0.25)')
-    parser.add_argument('--window-gc-max', type=float, default=0.8,
+    parser.add_argument('--window-gc-max', type=float, default=None,
                        help='Maximum window GC content (0.0-1.0, default: 0.8)')
 
     args = parser.parse_args()

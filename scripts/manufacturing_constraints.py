@@ -343,10 +343,10 @@ def main():
                        help='Config file (JSON)')
     parser.add_argument('--provider', '-p',
                        choices=DEFAULT_CONFIG["available_providers"],
-                       default='gen9',
-                       help='DNA synthesis provider constraints to apply')
+                       default=None,
+                       help='DNA synthesis provider constraints to apply (default: gen9)')
     parser.add_argument('--length', '-l', type=int,
-                       default=DEFAULT_CONFIG["default_sequence_length"],
+                       default=None,
                        help='Length of random sequence to generate (if no input file)')
     parser.add_argument('--list-providers', action='store_true',
                        help='List available providers and their constraints')

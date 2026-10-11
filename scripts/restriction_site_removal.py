@@ -245,7 +245,7 @@ def main():
                        help='Config file (JSON)')
     parser.add_argument('--enzyme', '-e', action='append',
                        help='Specific enzyme to avoid (can use multiple times)')
-    parser.add_argument('--max-enzymes', type=int, default=10,
+    parser.add_argument('--max-enzymes', type=int, default=None,
                        help='Maximum number of enzymes to target (default: 10)')
     parser.add_argument('--list-enzymes', action='store_true',
                        help='List default enzymes and exit')
@@ -281,7 +281,7 @@ def main():
     # Override config with CLI args
     if config is None:
         config = {}
-    if args.max_enzymes != 10:
+    if args.max_enzymes is not None:
         config["max_enzymes"] = args.max_enzymes
 
     # Batch mode: one job processes many files

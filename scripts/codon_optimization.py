@@ -19,7 +19,7 @@ Example:
 # ==============================================================================
 import argparse
 from pathlib import Path
-from typing import Union, Optional, Dict, Any, List, Tuple
+from typing import Union, Optional, Dict, Any, Tuple
 import json
 import sys
 
@@ -273,7 +273,6 @@ def run_codon_optimization(
 
     # Verify constraints and objectives
     final_constraint_evals = problem.constraints_evaluations()
-    final_objective_evals = problem.objectives_evaluations()
 
     constraint_violations = [c for c in final_constraint_evals if not c.passes]
 
@@ -408,13 +407,13 @@ def main():
         print(f"Optimization successful: {stats['optimization_successful']}")
 
         if stats.get('initial_validation', {}).get('warnings'):
-            print(f"\nWarnings:")
+            print("\nWarnings:")
             for warning in stats['initial_validation']['warnings']:
                 print(f"  - {warning}")
 
         # Show example codon changes
         if stats.get('codon_changes') and len(stats['codon_changes']) > 0:
-            print(f"\nExample codon changes (first 5):")
+            print("\nExample codon changes (first 5):")
             for change in stats['codon_changes'][:5]:
                 silent_marker = " (silent)" if change['silent'] else " (non-silent!)"
                 print(f"  Position {change['position']}: {change['original_codon']} -> {change['optimized_codon']} " +
@@ -427,7 +426,7 @@ def main():
         if result['output_file']:
             print(f"\n✅ Optimized sequence saved to: {result['output_file']}")
         else:
-            print(f"\n✅ Optimization completed successfully")
+            print("\n✅ Optimization completed successfully")
 
         return result
 

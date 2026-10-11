@@ -173,14 +173,14 @@ def comprehensive_optimization(sequence, species="e_coli", coding_regions=None,
     changes = sum(1 for a, b in zip(sequence, final_sequence) if a != b)
     final_gc = gc_content(final_sequence)
 
-    print(f"Optimization Summary:")
+    print("Optimization Summary:")
     print(f"  Nucleotide changes: {changes} / {len(sequence)} ({100*changes/len(sequence):.1f}%)")
     print(f"  GC content change: {initial_gc:.1%} -> {final_gc:.1%} ({final_gc-initial_gc:+.1%})")
     print(f"  All constraints satisfied: {all(c.passes for c in problem.constraints_evaluations())}")
 
     # Verify protein sequences are maintained
     if coding_regions:
-        print(f"\nProtein sequence verification:")
+        print("\nProtein sequence verification:")
         for i, (start, end, strand) in enumerate(coding_regions):
             try:
                 if strand == 1:
@@ -218,12 +218,12 @@ def comprehensive_optimization(sequence, species="e_coli", coding_regions=None,
             f.write(final_sequence)
         print(f"\nOptimized sequence saved to: {output_file}")
 
-    print(f"\nComprehensive optimization complete!")
-    print(f"The sequence is now optimized for:")
+    print("\nComprehensive optimization complete!")
+    print("The sequence is now optimized for:")
     print(f"  - {species} expression")
-    print(f"  - DNA synthesis manufacturing")
+    print("  - DNA synthesis manufacturing")
     print(f"  - Target GC content ({gc_target:.1%})")
-    print(f"  - Restriction enzyme compatibility")
+    print("  - Restriction enzyme compatibility")
 
     return final_sequence
 

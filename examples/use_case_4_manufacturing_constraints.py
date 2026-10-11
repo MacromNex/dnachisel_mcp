@@ -157,7 +157,7 @@ def apply_manufacturing_constraints(sequence, provider="gen9", output_file=None)
 
     # Final statistics
     changes = sum(1 for a, b in zip(sequence, final_sequence) if a != b)
-    print(f"\nOptimization Statistics:")
+    print("\nOptimization Statistics:")
     print(f"Initial violations: {initial_violations}")
     print(f"Nucleotide changes: {changes} / {len(sequence)} ({100*changes/len(sequence):.1f}%)")
     print(f"All constraints satisfied: {all(c.passes for c in problem.constraints_evaluations())}")
@@ -171,7 +171,7 @@ def apply_manufacturing_constraints(sequence, provider="gen9", output_file=None)
             f.write(final_sequence)
         print(f"\nOptimized sequence saved to: {output_file}")
 
-    print(f"\nOptimization complete!")
+    print("\nOptimization complete!")
     print(f"Final sequence length: {len(final_sequence)} bp")
 
     return final_sequence

@@ -4,7 +4,7 @@ Shared analysis functions for MCP scripts.
 Analysis utilities extracted from repo code to minimize dependencies.
 """
 
-from typing import Dict, Any, List
+from typing import Dict, Any
 from dnachisel.biotools import gc_content
 from dnachisel import translate
 

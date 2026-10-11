@@ -116,7 +116,7 @@ def optimize_codons(sequence, species="e_coli", location=None, output_file=None)
 
     # Calculate codon usage statistics
     changes = sum(1 for i, (a, b) in enumerate(zip(sequence, final_sequence)) if a != b)
-    print(f"\nOptimization Statistics:")
+    print("\nOptimization Statistics:")
     print(f"Nucleotide changes: {changes} / {len(sequence)} ({100*changes/len(sequence):.1f}%)")
     print(f"Codons potentially optimized: {changes//3}")
 
@@ -129,7 +129,7 @@ def optimize_codons(sequence, species="e_coli", location=None, output_file=None)
             f.write(final_sequence)
         print(f"\nOptimized sequence saved to: {output_file}")
 
-    print(f"\nOptimization complete!")
+    print("\nOptimization complete!")
     print(f"Final sequence length: {len(final_sequence)} bp")
 
     return final_sequence

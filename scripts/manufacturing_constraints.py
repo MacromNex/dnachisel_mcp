@@ -406,18 +406,18 @@ def main():
         print(f"Sequence length: {stats['sequence_length']} bp")
         print(f"Constraints applied: {stats['constraints_applied']}")
 
-        print(f"\nViolations:")
+        print("\nViolations:")
         print(f"  Initial violations: {stats['initial_violations']}")
         print(f"  Final violations: {stats['final_violations']}")
         print(f"  Violations fixed: {stats['initial_violations'] - stats['final_violations']}")
 
-        print(f"\nViolation types (initial -> final):")
+        print("\nViolation types (initial -> final):")
         initial_types = stats['violation_types_initial']
         final_types = stats['violation_types_final']
         for vtype in ['restriction_sites', 'homopolymers', 'gc_content', 'other']:
             print(f"  {vtype.replace('_', ' ').title()}: {initial_types.get(vtype, 0)} -> {final_types.get(vtype, 0)}")
 
-        print(f"\nSequence changes:")
+        print("\nSequence changes:")
         print(f"  Nucleotide changes: {stats['nucleotide_changes']} ({stats['change_percentage']}%)")
         print(f"  Optimization successful: {stats['optimization_successful']}")
         print(f"  All constraints satisfied: {stats['constraints_satisfied']}")
@@ -429,7 +429,7 @@ def main():
         if result['output_file']:
             print(f"\n✅ Manufacturing-compliant sequence saved to: {result['output_file']}")
         else:
-            print(f"\n✅ Optimization completed successfully")
+            print("\n✅ Optimization completed successfully")
 
         # Show violation details if any remain
         if stats['final_violations'] > 0:

@@ -7,7 +7,6 @@ from fastmcp import FastMCP
 from pathlib import Path
 from typing import Optional, List
 import sys
-import os
 
 # Setup paths
 SCRIPT_DIR = Path(__file__).parent.resolve()

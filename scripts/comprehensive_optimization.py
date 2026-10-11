@@ -356,7 +356,6 @@ def run_comprehensive_optimization(
 
     # Analyze initial state
     initial_constraint_evals = problem.constraints_evaluations()
-    initial_objective_evals = problem.objectives_evaluations()
     initial_violations = [c for c in initial_constraint_evals if not c.passes]
 
     # Step 1: Resolve constraints
@@ -371,7 +370,6 @@ def run_comprehensive_optimization(
     # Get final results
     final_sequence = problem.sequence
     final_constraint_evals = problem.constraints_evaluations()
-    final_objective_evals = problem.objectives_evaluations()
     final_violations = [c for c in final_constraint_evals if not c.passes]
 
     # ==========================================================================
@@ -558,16 +556,16 @@ def main():
         print(f"Sequence length: {stats['sequence_length']} bp")
         print(f"Coding regions: {stats['coding_regions']}")
 
-        print(f"\nGC Content:")
+        print("\nGC Content:")
         print(f"  Target: {stats['gc_target']:.1%}")
         print(f"  Initial: {stats['initial_gc']:.1%}")
         print(f"  Final: {stats['final_gc']:.1%}")
         print(f"  Change: {stats['gc_change']:+.1%}")
 
-        print(f"\nSequence Changes:")
+        print("\nSequence Changes:")
         print(f"  Nucleotide changes: {stats['nucleotide_changes']} ({stats['change_percentage']}%)")
 
-        print(f"\nOptimization Summary:")
+        print("\nOptimization Summary:")
         print(f"  Constraints applied: {stats['constraints_applied']}")
         print(f"  Objectives applied: {stats['objectives_applied']}")
         print(f"  Initial violations: {stats['initial_violations']}")
@@ -577,7 +575,7 @@ def main():
 
         # Protein verification details
         if stats['protein_verification']:
-            print(f"\nProtein Verification:")
+            print("\nProtein Verification:")
             for pv in stats['protein_verification']:
                 if "error" not in pv:
                     status = "✓" if pv['protein_maintained'] else "✗"
@@ -586,7 +584,7 @@ def main():
                 else:
                     print(f"  Region {pv['region_index']} ({pv['start']}-{pv['end']}): Error - {pv['error']}")
 
-        print(f"\nOptimization Features Applied:")
+        print("\nOptimization Features Applied:")
         phase_summary = stats['phase_summary']
         print(f"  Manufacturing constraints: {phase_summary['manufacturing_constraints']}")
         print(f"  Translation constraints: {phase_summary['translation_constraints']}")
@@ -600,7 +598,7 @@ def main():
         if result['output_file']:
             print(f"\n✅ Comprehensively optimized sequence saved to: {result['output_file']}")
         else:
-            print(f"\n✅ Comprehensive optimization completed successfully")
+            print("\n✅ Comprehensive optimization completed successfully")
 
         return result
 

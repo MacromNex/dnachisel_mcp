@@ -78,11 +78,11 @@ def remove_restriction_sites(sequence, enzyme_names=None, output_file=None):
         if out_dir:
             os.makedirs(out_dir, exist_ok=True)
         with open(output_file, 'w') as f:
-            f.write(f">Optimized_sequence_no_restriction_sites\n")
+            f.write(">Optimized_sequence_no_restriction_sites\n")
             f.write(final_sequence)
         print(f"\nOptimized sequence saved to: {output_file}")
 
-    print(f"\nOptimization complete!")
+    print("\nOptimization complete!")
     print(f"Final sequence length: {len(final_sequence)} bp")
     print(f"Sequence changed: {sequence != final_sequence}")
 

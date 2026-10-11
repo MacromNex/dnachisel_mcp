@@ -8,14 +8,14 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.lib import (  # noqa: E402
+from scripts.lib import (
     load_fasta,
     save_fasta,
     validate_dna_sequence,
     analyze_gc_windows,
     analyze_codon_changes,
 )
-from scripts.lib.io import load_json_config, save_json_config  # noqa: E402
+from scripts.lib.io import load_json_config, save_json_config
 
 
 def test_save_fasta_accepts_str_and_path(tmp_path):

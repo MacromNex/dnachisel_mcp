@@ -24,7 +24,7 @@ import json
 import sys
 
 # Essential DNAChisel imports
-from dnachisel import DnaOptimizationProblem, AvoidPattern, random_dna_sequence
+from dnachisel import DnaOptimizationProblem, AvoidPattern
 
 # ==============================================================================
 # Configuration (extracted from use case)
@@ -337,7 +337,7 @@ def main():
         if result['output_file']:
             print(f"\n✅ Optimized sequence saved to: {result['output_file']}")
         else:
-            print(f"\n✅ Optimization completed successfully")
+            print("\n✅ Optimization completed successfully")
             print("First 100 characters of optimized sequence:")
             print(result['result'][:100])
 

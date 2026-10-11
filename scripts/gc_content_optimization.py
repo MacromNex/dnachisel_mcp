@@ -24,7 +24,7 @@ import json
 import sys
 
 # Essential DNAChisel imports
-from dnachisel import DnaOptimizationProblem, EnforceGCContent, random_dna_sequence
+from dnachisel import DnaOptimizationProblem, EnforceGCContent
 from dnachisel.biotools import gc_content
 
 # ==============================================================================
@@ -202,10 +202,6 @@ def run_gc_content_optimization(
         logger=None
     )
 
-    # Check initial constraint violations
-    initial_evaluations = problem.constraints_evaluations()
-    initial_violations = [c for c in initial_evaluations if not c.passes]
-
     # Resolve constraints
     problem.resolve_constraints()
 
@@ -372,7 +368,7 @@ def main():
         if result['output_file']:
             print(f"\n✅ Optimized sequence saved to: {result['output_file']}")
         else:
-            print(f"\n✅ Optimization completed successfully")
+            print("\n✅ Optimization completed successfully")
 
         return result
 

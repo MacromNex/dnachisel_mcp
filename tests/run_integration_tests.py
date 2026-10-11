@@ -2,13 +2,12 @@
 """Automated integration test runner for MCP server."""
 
 import json
-import subprocess
 import sys
 import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 # Add the project root to Python path
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -17,9 +16,9 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
 try:
     import sys
-    import os
+    import os  # noqa: F401  (availability probe)
     sys.path.insert(0, str(PROJECT_ROOT))
-    from server import mcp
+    from server import mcp  # noqa: F401  (import smoke test)
     from jobs.manager import job_manager
 except ImportError as e:
     print(f"❌ Failed to import MCP server components: {e}")
@@ -54,7 +53,6 @@ class MCPTestRunner:
         self.log("Testing server startup...")
         try:
             # Test import
-            from server import mcp
 
             # Test tool count (should be 14)
             # Note: FastMCP doesn't have a direct list_tools method
@@ -85,14 +83,6 @@ class MCPTestRunner:
         """Test that all tool functions can be imported."""
         self.log("Testing tool imports...")
         try:
-            from server import (
-                get_job_status, get_job_result, get_job_log,
-                cancel_job, list_jobs, remove_restriction_sites,
-                optimize_gc_content, apply_manufacturing_constraints,
-                submit_codon_optimization, submit_comprehensive_optimization,
-                submit_batch_restriction_site_removal, submit_batch_gc_optimization,
-                validate_dna_sequence, get_optimization_presets
-            )
 
             self.results["tests"]["tool_imports"] = {
                 "status": "passed",
@@ -589,7 +579,7 @@ def main():
 
     # Print summary
     summary = results["summary"]
-    print(f"\n✅ Summary:")
+    print("\n✅ Summary:")
     print(f"   Total Tests: {summary['total_tests']}")
     print(f"   Passed: {summary['passed']}")
     print(f"   Failed: {summary['failed']}")

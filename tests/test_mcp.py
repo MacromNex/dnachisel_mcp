@@ -16,23 +16,25 @@ def check_imports():
     print("Testing imports...")
 
     try:
-        from jobs.manager import job_manager, JobStatus
+        # imported on purpose: smoke-tests that the module resolves
+        from jobs.manager import job_manager, JobStatus  # noqa: F401
         print("✅ Job manager imports successfully")
 
-        import server
+        # imported on purpose: smoke-tests that the module resolves
+        import server  # noqa: F401
         print("✅ Server imports successfully")
 
         # Test that scripts can be imported
         scripts_dir = Path(__file__).parent.parent / "scripts"
         sys.path.insert(0, str(scripts_dir))
 
-        from restriction_site_removal import run_restriction_site_removal
+        from restriction_site_removal import run_restriction_site_removal  # noqa: F401
         print("✅ Restriction site removal script imports successfully")
 
-        from gc_content_optimization import run_gc_content_optimization
+        from gc_content_optimization import run_gc_content_optimization  # noqa: F401
         print("✅ GC content optimization script imports successfully")
 
-        from codon_optimization import run_codon_optimization
+        from codon_optimization import run_codon_optimization  # noqa: F401
         print("✅ Codon optimization script imports successfully")
 
         print("All imports successful! ✅")
@@ -64,7 +66,7 @@ def check_sync_tool():
             )
 
             if result and "result" in result:
-                print(f"✅ Restriction site removal completed successfully")
+                print("✅ Restriction site removal completed successfully")
                 print(f"   Original length: {len(test_sequence)}")
                 print(f"   Optimized length: {len(result['result'])}")
                 print(f"   Nucleotide changes: {result.get('statistics', {}).get('nucleotide_changes', 'N/A')}")

@@ -80,7 +80,7 @@ def optimize_gc_content(sequence, gc_min=0.4, gc_max=0.6, window_size=50,
 
     # Calculate final GC content
     final_gc = gc_content(final_sequence)
-    print(f"\nOptimization Results:")
+    print("\nOptimization Results:")
     print(f"Initial GC content: {initial_gc:.1%}")
     print(f"Final GC content: {final_gc:.1%}")
     print(f"GC content change: {final_gc - initial_gc:+.1%}")
@@ -106,7 +106,7 @@ def optimize_gc_content(sequence, gc_min=0.4, gc_max=0.6, window_size=50,
             f.write(final_sequence)
         print(f"\nOptimized sequence saved to: {output_file}")
 
-    print(f"\nOptimization complete!")
+    print("\nOptimization complete!")
     print(f"Final sequence length: {len(final_sequence)} bp")
     print(f"Sequence changed: {sequence != final_sequence}")
 

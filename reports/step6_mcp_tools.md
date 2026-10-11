@@ -308,7 +308,7 @@ All tools return structured error responses:
 ```json
 {
   "status": "error",
-  "error": "File not found: /path/to/nonexistent.fasta"
+  "error": "Input file not found: /path/to/nonexistent.fasta"
 }
 ```
 

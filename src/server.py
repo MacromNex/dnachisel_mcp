@@ -155,7 +155,9 @@ def remove_restriction_sites(
         )
         return _jsonable({"status": "success", **result})
     except FileNotFoundError as e:
-        return {"status": "error", "error": f"File not found: {e}"}
+        # The scripts already phrase this as 'Input file not found: <path>';
+        # don't prefix it again.
+        return {"status": "error", "error": str(e)}
     except ValueError as e:
         return {"status": "error", "error": f"Invalid input: {e}"}
     except Exception as e:
@@ -197,7 +199,9 @@ def optimize_gc_content(
         )
         return _jsonable({"status": "success", **result})
     except FileNotFoundError as e:
-        return {"status": "error", "error": f"File not found: {e}"}
+        # The scripts already phrase this as 'Input file not found: <path>';
+        # don't prefix it again.
+        return {"status": "error", "error": str(e)}
     except ValueError as e:
         return {"status": "error", "error": f"Invalid input: {e}"}
     except Exception as e:
@@ -233,7 +237,9 @@ def apply_manufacturing_constraints(
         )
         return _jsonable({"status": "success", **result})
     except FileNotFoundError as e:
-        return {"status": "error", "error": f"File not found: {e}"}
+        # The scripts already phrase this as 'Input file not found: <path>';
+        # don't prefix it again.
+        return {"status": "error", "error": str(e)}
     except ValueError as e:
         return {"status": "error", "error": f"Invalid input: {e}"}
     except Exception as e:

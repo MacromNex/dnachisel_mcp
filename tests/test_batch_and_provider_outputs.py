@@ -22,6 +22,7 @@ SAMPLE = PROJECT_ROOT / "examples" / "data" / "sample_gene.fasta"
 HIGHGC = PROJECT_ROOT / "examples" / "data" / "high_gc_sequence.fasta"
 
 sys.path.insert(0, str(PROJECT_ROOT))
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from scripts import manufacturing_constraints as mfg  # noqa: E402
 
 
@@ -205,3 +206,14 @@ def test_invalid_config_numeric_values_are_rejected(tmp_path):
     code, log = run_script("manufacturing_constraints.py", "--config", str(cfg3),
                            "--output", str(tmp_path / "c.fasta"))
     assert code == 1 and "Random sequence length must be >= 1" in log
+
+
+def test_missing_file_error_message_is_not_doubled():
+    """BUG-BH: the sync tools used to say 'File not found: Input file not found: …'."""
+    import server
+
+    for tool in ("remove_restriction_sites", "optimize_gc_content",
+                 "apply_manufacturing_constraints"):
+        result = getattr(server, tool)(input_file="/definitely/missing.fasta")
+        assert result["status"] == "error", (tool, result)
+        assert result["error"] == "Input file not found: /definitely/missing.fasta", (tool, result["error"])

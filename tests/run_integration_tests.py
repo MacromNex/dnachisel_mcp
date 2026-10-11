@@ -378,6 +378,51 @@ class MCPTestRunner:
             self.log(f"Error handling test failed: {e}", "FAIL")
             return False
 
+    def test_tool_payloads_are_json_serializable(self) -> bool:
+        """Every sync tool payload must survive json.dumps (MCP output schema)."""
+        self.log("Testing tool payload serializability...")
+        sample = self.project_root / "examples" / "data" / "sample_gene.fasta"
+        highgc = self.project_root / "examples" / "data" / "high_gc_sequence.fasta"
+        if not sample.exists() or not highgc.exists():
+            self.results["tests"]["payload_json"] = {"status": "skipped", "reason": "sample data missing"}
+            return True
+        try:
+            import json as _json
+            from server import (
+                remove_restriction_sites, optimize_gc_content,
+                apply_manufacturing_constraints, validate_dna_sequence,
+                get_optimization_presets,
+            )
+            payloads = {
+                "remove_restriction_sites": remove_restriction_sites(str(sample), enzyme_names=["BsaI"]),
+                "optimize_gc_content": optimize_gc_content(str(highgc), gc_min=0.4, gc_max=0.6),
+                "apply_manufacturing_constraints": apply_manufacturing_constraints(str(sample), provider="gen9"),
+                "validate_dna_sequence": validate_dna_sequence("ATGCGTACGTAGCTAGCTAG"),
+                "get_optimization_presets": get_optimization_presets(),
+            }
+            offenders = {}
+            for name, payload in payloads.items():
+                try:
+                    _json.dumps(payload)
+                except (TypeError, ValueError) as exc:
+                    offenders[name] = str(exc)
+            success = not offenders
+            self.results["tests"]["payload_json"] = {
+                "status": "passed" if success else "failed",
+                "offenders": offenders,
+            }
+            if success:
+                self.log(f"All {len(payloads)} sync payloads are JSON-serializable", "PASS")
+            else:
+                self.log(f"Non-serializable payloads: {offenders}", "FAIL")
+                self.issues.append(f"non-serializable tool payloads: {list(offenders)}")
+            return success
+        except Exception as e:
+            self.results["tests"]["payload_json"] = {"status": "error", "error": str(e)}
+            self.log(f"Payload test failed: {e}", "FAIL")
+            self.issues.append(f"payload json error: {e}")
+            return False
+
     def test_sync_tool_artifacts(self) -> bool:
         """Run a sync tool end-to-end and verify the FASTA artifact."""
         self.log("Testing sync tool artifact...")
@@ -485,6 +530,7 @@ class MCPTestRunner:
             ("Sample Data", self.test_sample_data_availability),
             ("Sync Tools", self.test_sync_tool_execution),
             ("Sync Artifact", self.test_sync_tool_artifacts),
+            ("Payload JSON", self.test_tool_payloads_are_json_serializable),
             ("Batch Tools", self.test_batch_tools_execution),
             ("Presets", self.test_preset_retrieval),
             ("Job Workflow", self.test_job_submission_workflow),

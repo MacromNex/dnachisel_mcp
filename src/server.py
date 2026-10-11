@@ -20,6 +20,36 @@ sys.path.insert(0, str(MCP_ROOT))
 from jobs.manager import job_manager
 from loguru import logger
 
+def _jsonable(value):
+    """Recursively convert numpy scalars/arrays and sets to plain JSON types.
+
+    FastMCP derives an output schema from the return annotation, so a payload
+    containing numpy scalars fails the client-side structured-content check
+    ("has an output schema but did not return structured content").
+    """
+    if isinstance(value, dict):
+        return {k: _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted((_jsonable(v) for v in value), key=str)
+    if value is None or isinstance(value, (str, bool)):
+        return value
+    if isinstance(value, float):          # covers numpy.float64
+        return float(value)
+    if isinstance(value, int):            # covers numpy.int64 on many builds
+        return int(value)
+    if type(value).__module__ == "numpy": # arrays and other numpy scalars
+        try:
+            return _jsonable(value.item())
+        except Exception:
+            try:
+                return _jsonable(value.tolist())
+            except Exception:
+                return str(value)
+    return value
+
+
 # Create MCP server
 mcp = FastMCP("DnaChisel")
 
@@ -124,7 +154,7 @@ def remove_restriction_sites(
             output_file=output_file,
             enzyme_names=enzyme_names
         )
-        return {"status": "success", **result}
+        return _jsonable({"status": "success", **result})
     except FileNotFoundError as e:
         return {"status": "error", "error": f"File not found: {e}"}
     except ValueError as e:
@@ -166,7 +196,7 @@ def optimize_gc_content(
             gc_max=gc_max,
             window_size=window_size
         )
-        return {"status": "success", **result}
+        return _jsonable({"status": "success", **result})
     except FileNotFoundError as e:
         return {"status": "error", "error": f"File not found: {e}"}
     except ValueError as e:
@@ -202,7 +232,7 @@ def apply_manufacturing_constraints(
             output_file=output_file,
             provider=provider
         )
-        return {"status": "success", **result}
+        return _jsonable({"status": "success", **result})
     except FileNotFoundError as e:
         return {"status": "error", "error": f"File not found: {e}"}
     except ValueError as e:

@@ -34,7 +34,7 @@ The DnaChisel MCP server has been successfully integrated with Claude Code and a
   - Syntax validation: `python -m py_compile src/server.py`
   - Import test: `from src.server import mcp`
   - Tool counting: Found 14 tools as expected
-  - Server startup: `fastmcp dev src/server.py`
+  - Server startup: `fastmcp dev inspector src/server.py` (FastMCP 4.x syntax)
 - **All Tests Passed**: Yes
 
 ### 2. Claude Code Installation

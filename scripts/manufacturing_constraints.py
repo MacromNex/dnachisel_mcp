@@ -236,6 +236,14 @@ def run_manufacturing_constraints(
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
+    for _key in ['default_sequence_length']:
+        _val = config.get(_key)
+        if _val is not None and (isinstance(_val, bool) or not isinstance(_val, (int, float))):
+            raise ValueError(f"Config key '{_key}' must be a number (got {type(_val).__name__})")
+    if config.get("available_providers") is not None and not isinstance(config["available_providers"], list):
+        raise ValueError(f"Config key 'available_providers' must be a list (got {type(config['available_providers']).__name__})")
+    if config.get("default_provider") is not None and not isinstance(config["default_provider"], str):
+        raise ValueError(f"Config key 'default_provider' must be a string (got {type(config['default_provider']).__name__})")
     if config.get("default_sequence_length") is not None and config["default_sequence_length"] < 1:
         raise ValueError(f"Random sequence length must be >= 1 (got {config['default_sequence_length']})")
 

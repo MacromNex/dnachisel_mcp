@@ -150,6 +150,10 @@ def run_gc_content_optimization(
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
+    for _key in ['gc_min', 'gc_max', 'window_size', 'window_gc_min', 'window_gc_max']:
+        _val = config.get(_key)
+        if _val is not None and (isinstance(_val, bool) or not isinstance(_val, (int, float))):
+            raise ValueError(f"Config key '{_key}' must be a number (got {type(_val).__name__})")
     if config.get("window_size") is not None and config["window_size"] < 1:
         raise ValueError(f"Sliding-window size must be >= 1 (got {config['window_size']})")
 

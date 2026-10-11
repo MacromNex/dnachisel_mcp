@@ -218,6 +218,14 @@ def run_comprehensive_optimization(
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
+    for _key in ['default_protein_length', 'gc_target']:
+        _val = config.get(_key)
+        if _val is not None and (isinstance(_val, bool) or not isinstance(_val, (int, float))):
+            raise ValueError(f"Config key '{_key}' must be a number (got {type(_val).__name__})")
+    if config.get("available_species") is not None and not isinstance(config["available_species"], list):
+        raise ValueError(f"Config key 'available_species' must be a list (got {type(config['available_species']).__name__})")
+    if config.get("species") is not None and not isinstance(config["species"], str):
+        raise ValueError(f"Config key 'species' must be a string (got {type(config['species']).__name__})")
     if config.get("default_protein_length") is not None and config["default_protein_length"] < 1:
         raise ValueError(f"Random protein length must be >= 1 (got {config['default_protein_length']})")
 

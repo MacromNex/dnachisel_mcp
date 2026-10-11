@@ -217,3 +217,30 @@ def test_missing_file_error_message_is_not_doubled():
         result = getattr(server, tool)(input_file="/definitely/missing.fasta")
         assert result["status"] == "error", (tool, result)
         assert result["error"] == "Input file not found: /definitely/missing.fasta", (tool, result["error"])
+
+
+def test_wrong_config_types_are_rejected(tmp_path):
+    """A config value of the wrong type must be named, not cause a TypeError."""
+    cases = [
+        ("gc_content_optimization.py", {"gc_min": "0.4"}, ["--input", str(HIGHGC)],
+         "Config key 'gc_min' must be a number"),
+        ("gc_content_optimization.py", {"window_size": "50"}, ["--input", str(HIGHGC)],
+         "Config key 'window_size' must be a number"),
+        ("codon_optimization.py", {"available_species": "e_coli,s_cerevisiae"},
+         ["--input", str(SAMPLE)], "Config key 'available_species' must be a list"),
+        ("codon_optimization.py", {"species": 123}, ["--input", str(SAMPLE)],
+         "Config key 'species' must be a string"),
+        ("comprehensive_optimization.py", {"gc_target": "0.5"}, ["--input", str(SAMPLE)],
+         "Config key 'gc_target' must be a number"),
+        ("restriction_site_removal.py", {"default_enzymes": "BsaI"}, ["--input", str(SAMPLE)],
+         "Config key 'default_enzymes' must be a list"),
+        ("manufacturing_constraints.py", {"default_sequence_length": "10"},
+         ["--input", str(SAMPLE)], "Config key 'default_sequence_length' must be a number"),
+    ]
+    for i, (script, cfg, extra, expected) in enumerate(cases):
+        cfg_path = tmp_path / f"c{i}.json"
+        cfg_path.write_text(json.dumps(cfg))
+        code, log = run_script(script, "--config", str(cfg_path), *extra,
+                               "--output", str(tmp_path / f"o{i}.fasta"))
+        assert code == 1, (script, cfg, log[-200:])
+        assert expected in log, (script, cfg, log[-200:])

@@ -159,4 +159,5 @@ def test_use_case_1_default_enzyme_selection_is_deterministic(tmp_path):
         m = re.search(r"Targeting \d+ 6 bp restriction enzymes[^:]*: ([^\n]+)", log)
         assert m, log[-400:]
         picks.append(m.group(1))
+        assert out.exists() and out.read_text().startswith(">"), "artifact must be written"
     assert len(set(picks)) == 1, picks

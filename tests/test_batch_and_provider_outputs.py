@@ -55,6 +55,18 @@ def run_script_retry(script, *args):
         code, log = run_script(script, *args)
     return code, log
 
+def homopolymer_violations(seq, limits):
+    """Per-base homopolymer runs that exceed THAT base's provider limit."""
+    return {
+        base: longest
+        for base, longest in (
+            (b, max((len(m.group(0)) for m in re.finditer(b + r"+", seq)), default=0))
+            for b in limits
+        )
+        if longest > limits[base]
+    }
+
+
 def cut_positions(seq, enzymes):
     found = RestrictionBatch(list(enzymes)).search(Seq(seq))
     return {e: p for e, p in found.items() if p}
@@ -132,7 +144,7 @@ def test_every_provider_spec_holds(tmp_path):
         assert cut_positions(res, [s.replace("_site", "") for s in spec["restrictions"]]) == {}, provider
         lo, hi = spec["gc_global"]
         assert lo - 1e-9 <= gc_content(res) <= hi + 1e-9, provider
-        assert longest_homopolymer(res) <= max(spec["homopolymers"].values()), provider
+        assert homopolymer_violations(res, spec["homopolymers"]) == {}, provider
         wlo, whi, win = spec["gc_window"]
         assert bad_windows(res, wlo, whi, win) == [], provider
 

@@ -54,6 +54,18 @@ def run_script_retry(script, *args):
         code, log = run_script(script, *args)
     return code, log
 
+def homopolymer_violations(seq, limits):
+    """Per-base homopolymer runs that exceed THAT base's provider limit."""
+    return {
+        base: longest
+        for base, longest in (
+            (b, max((len(m.group(0)) for m in re.finditer(b + r"+", seq)), default=0))
+            for b in limits
+        )
+        if longest > limits[base]
+    }
+
+
 def cut_positions(seq, enzymes):
     """Restriction sites actually present (non-empty position lists)."""
     found = RestrictionBatch(list(enzymes)).search(Seq(seq))
@@ -118,8 +130,8 @@ def test_manufacturing_constraints_satisfy_provider_spec(tmp_path):
     assert cut_positions(res, [s.replace("_site", "") for s in spec["restrictions"]]) == {}
     lo, hi = spec["gc_global"]
     assert lo - 1e-9 <= gc_content(res) <= hi + 1e-9
-    longest = max((len(m.group(0)) for m in re.finditer(r"(A+|T+|G+|C+)", res)), default=0)
-    assert all(longest <= limit for limit in spec["homopolymers"].values())
+    # Per-base limits: gen9 allows A/T up to 9 but G/C only up to 6.
+    assert homopolymer_violations(res, spec["homopolymers"]) == {}
     wlo, whi, win = spec["gc_window"]
     assert window_gc_out_of_range(res, wlo, whi, win) == []
 

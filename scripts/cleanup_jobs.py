@@ -187,6 +187,9 @@ def main() -> int:
         print("No eligible jobs.")
         return 0
 
+    # --dry-run and --apply are mutually exclusive, so not applying is the
+    # dry-run case; name it explicitly so the flag is actually honoured.
+    will_apply = args.apply and not args.dry_run
     mode = "archive" if args.archive_dir else "delete" if args.delete else "inspect"
     if args.archive_dir is not None:
         # Warn when the archive lands inside the repository without being ignored:
@@ -204,7 +207,7 @@ def main() -> int:
                     f"({ROOT}) and is not gitignored - add it to .gitignore or use a path "
                     "outside the repo, otherwise 'git add -A' would commit it."
                 )
-    if not args.apply:
+    if not will_apply:
         for job in jobs:
             suffix = ""
             if args.archive_dir:

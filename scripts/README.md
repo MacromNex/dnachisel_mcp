@@ -83,8 +83,8 @@ python scripts/restriction_site_removal.py \
 run_restriction_site_removal(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
-    enzyme_names: Optional[List[str]] = None,
     config: Optional[Dict[str, Any]] = None,
+    enzyme_names: Optional[List[str]] = None,
     **kwargs
 ) -> Dict[str, Any]
 ```
@@ -113,9 +113,12 @@ python scripts/gc_content_optimization.py \
 run_gc_content_optimization(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
+    config: Optional[Dict[str, Any]] = None,
     gc_min: Optional[float] = None,
     gc_max: Optional[float] = None,
-    config: Optional[Dict[str, Any]] = None,
+    window_size: Optional[int] = None,
+    window_gc_min: Optional[float] = None,
+    window_gc_max: Optional[float] = None,
     **kwargs
 ) -> Dict[str, Any]
 ```
@@ -133,7 +136,7 @@ run_gc_content_optimization(
 **Example**:
 ```bash
 python scripts/codon_optimization.py \
-    --input examples/data/coding_sequence.fasta \
+    --input examples/data/sample_gene.fasta \
     --output results/e_coli_optimized.fasta \
     --species e_coli
 ```
@@ -145,8 +148,10 @@ python scripts/codon_optimization.py \
 run_codon_optimization(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
-    species: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
+    species: Optional[str] = None,
+    location: Optional[Tuple[int, int, int]] = None,
+    protein_length: Optional[int] = None,
     **kwargs
 ) -> Dict[str, Any]
 ```
@@ -176,13 +181,12 @@ python scripts/manufacturing_constraints.py \
 run_manufacturing_constraints(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
-    provider: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
+    provider: Optional[str] = None,
+    sequence_length: Optional[int] = None,
     **kwargs
 ) -> Dict[str, Any]
 ```
-
-**⚠️ Known Issue**: Currently has a compatibility issue with constraint evaluation analysis. Core optimization works but detailed reporting may fail.
 
 ### 5. comprehensive_optimization.py
 
@@ -197,7 +201,7 @@ run_manufacturing_constraints(
 **Example**:
 ```bash
 python scripts/comprehensive_optimization.py \
-    --input examples/data/coding_sequence.fasta \
+    --input examples/data/sample_gene.fasta \
     --output results/fully_optimized.fasta \
     --species e_coli \
     --gc-target 0.5
@@ -208,9 +212,11 @@ python scripts/comprehensive_optimization.py \
 run_comprehensive_optimization(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
+    config: Optional[Dict[str, Any]] = None,
     species: Optional[str] = None,
     gc_target: Optional[float] = None,
-    config: Optional[Dict[str, Any]] = None,
+    coding_regions: Optional[List[Tuple[int, int, int]]] = None,
+    protein_length: Optional[int] = None,
     **kwargs
 ) -> Dict[str, Any]
 ```
@@ -311,7 +317,7 @@ python scripts/codon_optimization.py --species e_coli --length 300 --output resu
 
 2. **File not found**: Use absolute paths or run from project root
    ```bash
-   python scripts/script_name.py --input $(pwd)/examples/data/file.fasta
+   python scripts/restriction_site_removal.py --input $(pwd)/examples/data/sample_gene.fasta
    ```
 
 3. **Sequence validation errors**: Ensure input contains only A, T, G, C nucleotides
@@ -322,7 +328,7 @@ python scripts/codon_optimization.py --species e_coli --length 300 --output resu
 
 ```bash
 # Show script help
-python scripts/script_name.py --help
+python scripts/restriction_site_removal.py --help
 
 # List available options
 python scripts/codon_optimization.py --list-species

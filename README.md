@@ -497,12 +497,17 @@ The `configs/` directory contains configuration templates:
 
 | Config | Description | Parameters |
 |--------|-------------|------------|
-| `restriction_site_removal_config.json` | Enzyme sets and optimization settings | enzyme_sets, default_enzymes, optimization_params |
-| `gc_content_optimization_config.json` | GC content presets and window settings | gc_presets, window_sizes, target_ranges |
-| `codon_optimization_config.json` | Species settings and codon tables | species_configs, optimization_methods, codon_tables |
-| `manufacturing_constraints_config.json` | Provider-specific constraints and limits | provider_constraints, homopolymer_limits, gc_ranges |
-| `comprehensive_optimization_config.json` | Multi-objective optimization presets | optimization_presets, constraint_combinations |
-| `default_config.json` | Global defaults and metadata | global_settings, file_formats, logging_config |
+| `restriction_site_removal_config.json` | Enzyme sets and optimization settings | `default_enzymes`, `max_enzymes`, `enzyme_sets`, `optimization` |
+| `gc_content_optimization_config.json` | GC content targets and window settings | `gc_min`, `gc_max`, `window_size`, `window_gc_min`, `window_gc_max`, `presets` |
+| `codon_optimization_config.json` | Species info and optimization settings | `species`, `available_species`, `default_protein_length`, `verify_translation`, `species_info` |
+| `manufacturing_constraints_config.json` | Provider-specific constraints | `default_provider`, `available_providers`, `default_sequence_length`, `providers` |
+| `comprehensive_optimization_config.json` | Multi-objective optimization settings | `species`, `gc_target`, `manufacturing_provider`, `optimization_phases`, `optimization_weights`, `presets` |
+| `default_config.json` | Global defaults/metadata template (**not read by the scripts**) | `global_settings`, `output_settings`, `paths`, `sequence_defaults`, ... |
+
+> Only the keys the scripts actually read take effect. The richer blocks
+> (`enzyme_sets`, `presets`, `providers`, `species_info`, `optimization*`,
+> `validation`, and all of `default_config.json`) are not wired into the
+> scripts yet - see `configs/README.md`.
 
 ### Config Example
 
@@ -538,7 +543,7 @@ eval "$(mamba shell hook --shell bash)"
 # or: eval "$(conda shell hook --shell bash)"
 
 # Alternative: Use mamba run directly
-mamba run -p ./env python scripts/script_name.py
+mamba run -p ./env python scripts/restriction_site_removal.py --input examples/data/sample_gene.fasta
 ```
 
 **Problem:** Import errors

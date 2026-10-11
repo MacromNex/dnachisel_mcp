@@ -17,7 +17,8 @@ Configuration files for MCP DNA optimization scripts providing default parameter
 
 ### Basic Usage
 ```bash
-python scripts/script_name.py --config configs/script_config.json --input INPUT --output OUTPUT
+python scripts/restriction_site_removal.py --config configs/restriction_site_removal_config.json \
+    --input examples/data/sample_gene.fasta --output results/no_sites.fasta
 ```
 
 ### Custom Configuration
@@ -241,11 +242,11 @@ python scripts/restriction_site_removal.py --config configs/my_custom_config.jso
 
 **Example Usage**:
 ```bash
-# Use as base config and override specific parameters
-python scripts/script_name.py \
-    --config configs/default_config.json \
-    --gc-min 0.4 \
-    --species e_coli
+# Override specific parameters on top of a config
+python scripts/gc_content_optimization.py \
+    --config configs/gc_content_optimization_config.json \
+    --gc-min 0.4 --gc-max 0.6 \
+    --input examples/data/high_gc_sequence.fasta --output results/gc_optimized.fasta
 ```
 
 ## Creating Custom Configurations
@@ -285,7 +286,8 @@ The scripts validate the config file at load time:
 Keys the scripts do not read are ignored silently. `_description` / `_source`
 are metadata only, and the richer `presets` / `enzyme_sets` / `providers` /
 `species_info` / `optimization*` / `validation` blocks are **not yet wired**
-into the scripts (there is no `--preset` flag).
+into the scripts (there is no `--preset` flag). The same applies to
+`default_config.json` as a whole: no script reads it.
 
 **Common Validation Errors**:
 ```bash
@@ -360,10 +362,10 @@ configs/
 
 ### 4. Test Configurations
 ```bash
-# Validate configuration before use
-python scripts/script_name.py \
-    --config configs/my_config.json \
-    --help  # Check if config loads without errors
+# Validate configuration by loading it (bad JSON/keys abort with ❌ + exit 1)
+python scripts/restriction_site_removal.py \
+    --config configs/restriction_site_removal_config.json \
+    --input examples/data/sample_gene.fasta --output results/config_check.fasta
 ```
 
 ## Troubleshooting

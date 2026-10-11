@@ -48,5 +48,7 @@ python examples/use_case_5_comprehensive_optimization.py --input examples/data/s
 
 ## Data Sources
 
-- GenBank files are copied from the original DnaChisel repository examples
+- `record.gb` is copied verbatim from the original DnaChisel repository examples;
+  `example_sequence.gbk` is a re-export of the same upstream sequence (identical
+  sequence, one additional annotation)
 - FASTA files are custom-generated test sequences designed to demonstrate specific optimization challenges

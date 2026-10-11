@@ -7,7 +7,7 @@ Successfully converted the DnaChisel scripts from Step 5 into a fully functional
 ## What Was Created
 
 ### 1. MCP Server Architecture
-- **Main Server**: `src/server.py` - FastMCP server with 13 tools
+- **Main Server**: `src/server.py` - FastMCP server with 14 tools
 - **Job Manager**: `src/jobs/manager.py` - Async job queue system
 - **Utilities**: `src/utils.py` - Helper functions for input/output handling
 
@@ -69,8 +69,8 @@ submit_job() → pending → running → completed
 
 - [x] MCP server created at `src/server.py`
 - [x] Job manager implemented for async operations
-- [x] Sync tools created for fast operations (<20 min threshold)
-- [x] Submit tools created for long-running operations (>45 min)
+- [x] Sync tools created for fast operations (<20 second threshold)
+- [x] Submit tools created for long-running operations (>45 seconds)
 - [x] Batch processing support for applicable tools
 - [x] Job management tools working (status, result, log, cancel, list)
 - [x] All tools have clear descriptions for LLM use
@@ -125,7 +125,7 @@ Use submit_codon_optimization with input_file "examples/data/sample.fasta" and s
 
 ```
 src/
-├── server.py              # Main MCP server (13 tools)
+├── server.py              # Main MCP server (14 tools)
 ├── utils.py               # Input/output utilities
 ├── jobs/
 │   ├── __init__.py

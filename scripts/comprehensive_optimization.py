@@ -334,7 +334,12 @@ def run_comprehensive_optimization(
     gc_objectives = []
     try:
         # Use high boost for strong preference towards target
-        gc_objectives.append(EnforceGCContent(config["gc_target"], boost=1000))
+        # target= makes EnforceGCContent an optimisation TARGET (minimise
+        # |GC - target|). Passing it positionally sets mini=gc_target, i.e.
+        # "GC >= target", which drifts up to the constraint ceiling.
+        gc_objectives.append(
+            EnforceGCContent(target=config["gc_target"], boost=1000)
+        )
     except:
         pass
 

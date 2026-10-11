@@ -56,7 +56,7 @@ Use remove_restriction_sites with input_file "examples/data/sample_gene.fasta" a
   "result": "ATGCGA...",
   "output_file": "path/to/output.fasta",
   "statistics": {
-    "sequence_length": 731,
+    "sequence_length": 720,
     "enzymes_targeted": 2,
     "nucleotide_changes": 9,
     "change_percentage": 1.23,

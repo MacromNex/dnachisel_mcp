@@ -59,11 +59,11 @@ python scripts/restriction_site_removal.py --input FILE --output FILE [--enzyme 
 ```
 
 **Test Results:**
-- Input: `examples/data/sample_gene.fasta` (731 bp)
+- Input: `examples/data/sample_gene.fasta` (720 bp)
 - Enzymes targeted: 10
-- Initial violations: 1
+- Initial violations: 2
 - Final violations: 0
-- Nucleotide changes: 9 (1.23%)
+- Nucleotide changes: 26 (3.61%)
 - Success: ✅ Fully functional
 
 ---
@@ -317,8 +317,8 @@ All Scripts
 
 ### Successful Tests:
 1. **Restriction Site Removal**: ✅
-   - Processed 731 bp sequence
-   - Removed 1 restriction site with 9 nucleotide changes (1.23%)
+   - Processed 720 bp sequence
+   - Removed 2 restriction sites with 26 nucleotide changes (3.61%)
    - Output file created successfully
 
 2. **GC Content Optimization**: ✅

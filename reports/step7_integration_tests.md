@@ -220,7 +220,7 @@ The DnaChisel MCP server has been successfully integrated with Claude Code and a
 - **Claude Code**: Latest version
 
 ### Sample Data Used
-- `examples/data/sample_gene.fasta` (789 bytes)
+- `examples/data/sample_gene.fasta` (779 bytes)
 - `examples/data/high_gc_sequence.fasta` (398 bytes)
 - Test sequences: 20-32 nucleotides for validation
 

@@ -111,7 +111,7 @@ Successfully completed comprehensive integration testing of the DnaChisel MCP se
 5. **Utility Operations (2 tools)**: validate_dna_sequence, get_optimization_presets
 
 ### Sample Data Validated ✅
-- `examples/data/sample_gene.fasta` - 789 bytes, valid FASTA format
+- `examples/data/sample_gene.fasta` - 779 bytes, valid FASTA format
 - `examples/data/high_gc_sequence.fasta` - 398 bytes, valid FASTA format
 - Both files successfully processed by all applicable tools
 

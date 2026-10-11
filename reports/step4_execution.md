@@ -1,7 +1,13 @@
 # Step 4: Execution Results Report
 
 ## Execution Information
+> **Revision note (2026-10-11, `v0.1.1`)**: `examples/data/sample_gene.fasta`
+> was later corrected to a real 720 bp coding sequence (it previously held no
+> restriction sites and was not a multiple of 3). The UC-001 numbers below were
+> refreshed against the corrected data; other use cases use generated inputs.
+
 - **Execution Date**: 2025-12-25
+- **Last Revised**: 2026-10-11
 - **Package Manager**: mamba
 - **Total Use Cases**: 5
 - **Successful**: 5
@@ -28,14 +34,14 @@
 - **Environment**: `./env`
 - **Execution Time**: ~8 seconds
 - **Command**: `mamba run -p ./env python examples/use_case_1_restriction_site_removal.py --input examples/data/sample_gene.fasta --output results/uc_001_output.fasta`
-- **Input Data**: `examples/data/sample_gene.fasta` (731 bp)
-- **Output Files**: `results/uc_001_output.fasta` (731 bp)
+- **Input Data**: `examples/data/sample_gene.fasta` (720 bp)
+- **Output Files**: `results/uc_001_output.fasta` (720 bp)
 
 **Optimization Results:**
-- Sequence changed: False (no restriction sites found in input sequence)
+- Sequence changed: True (2 restriction sites removed)
 - Targeted 10 common 6bp restriction enzymes
 - All constraints satisfied
-- Final sequence length: 731 bp
+- Final sequence length: 720 bp
 
 **Issues Found**: None
 

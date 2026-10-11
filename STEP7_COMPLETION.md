@@ -10,7 +10,7 @@ Successfully completed comprehensive integration testing of the DnaChisel MCP se
 - **Server syntax**: ✅ Valid Python code
 - **Import tests**: ✅ All dependencies resolve correctly
 - **Tool counting**: ✅ 14 tools detected as expected
-- **Dev server startup**: ✅ `fastmcp dev src/server.py` works
+- **Dev server startup**: ✅ `fastmcp dev inspector src/server.py` works (FastMCP 4.x syntax)
 
 ### 2. Claude Code Installation ✅
 - **Registration**: ✅ `claude mcp add DnaChisel` successful

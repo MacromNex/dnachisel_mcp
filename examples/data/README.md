@@ -15,8 +15,8 @@ This directory contains sample DNA sequences for testing the DNA Chisel use case
   - Suitable for testing all optimization use cases
 
 - `high_gc_sequence.fasta` - High GC content sequence for GC optimization testing
-  - Very high GC content (~80-90%)
-  - Contains long homopolymers
+  - 363 bp, 100% GC (every base is G or C)
+  - Short GC-rich repeats (longest homopolymer run: 5 bp)
   - Suitable for testing GC content constraints
 
 ## Usage Examples

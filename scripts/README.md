@@ -16,8 +16,8 @@ Clean, self-contained scripts extracted from verified use cases for MCP tool wra
 | `restriction_site_removal.py` | Remove restriction enzyme sites | ✅ Tested | `../configs/restriction_site_removal_config.json` |
 | `gc_content_optimization.py` | Optimize GC content for manufacturing | ✅ Tested | `../configs/gc_content_optimization_config.json` |
 | `codon_optimization.py` | Optimize codon usage for host organisms | ✅ Tested | `../configs/codon_optimization_config.json` |
-| `manufacturing_constraints.py` | Apply DNA synthesis provider constraints | ⚠️ Needs fix | `../configs/manufacturing_constraints_config.json` |
-| `comprehensive_optimization.py` | Multi-objective optimization | ⚡ Not tested | `../configs/comprehensive_optimization_config.json` |
+| `manufacturing_constraints.py` | Apply DNA synthesis provider constraints | ✅ Tested | `../configs/manufacturing_constraints_config.json` |
+| `comprehensive_optimization.py` | Multi-objective optimization | ✅ Tested | `../configs/comprehensive_optimization_config.json` |
 
 ## Quick Start
 

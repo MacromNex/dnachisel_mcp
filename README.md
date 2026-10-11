@@ -240,9 +240,11 @@ claude mcp add DnaChisel -- $(pwd)/env/bin/python $(pwd)/src/server.py
 claude mcp list
 ```
 
-### Option 3: Configure in settings.json
+### Option 3: Configure manually in `~/.claude.json`
 
-Add to `~/.claude/settings.json` (replace `/absolute/path/to` with where you cloned this repo):
+Claude Code reads MCP servers from `~/.claude.json` (user scope) - an
+`mcpServers` block in `~/.claude/settings.json` is **not** read. Add
+(replace `/absolute/path/to` with where you cloned this repo):
 
 ```json
 {

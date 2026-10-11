@@ -276,11 +276,16 @@ python scripts/restriction_site_removal.py \
 
 ## Configuration Validation
 
-All configuration files are validated on load:
-- JSON syntax must be correct
-- Required fields must be present
-- Value types must match expectations
-- Ranges must be valid (e.g., GC content 0-1)
+The scripts validate the config file at load time:
+- the file must exist and contain valid JSON
+- the top level must be a JSON object
+- parameter ranges/choices that have CLI flags are validated (e.g. GC content
+  0-1, `--provider`/`--species` choices)
+
+Keys the scripts do not read are ignored silently. `_description` / `_source`
+are metadata only, and the richer `presets` / `enzyme_sets` / `providers` /
+`species_info` / `optimization*` / `validation` blocks are **not yet wired**
+into the scripts (there is no `--preset` flag).
 
 **Common Validation Errors**:
 ```bash
@@ -313,25 +318,17 @@ python scripts/gc_content_optimization.py \
 
 ## Environment Variables
 
-Some configurations can be set via environment variables:
-```bash
-# Set default random seed
-export DNACHISEL_RANDOM_SEED=123
-
-# Set default output directory
-export DNACHISEL_OUTPUT_DIR=/path/to/results
-
-python scripts/script_name.py --input INPUT
-```
+Not implemented yet: the scripts do not read any `DNACHISEL_*` environment
+variables. Pass options as CLI flags or via `--config` instead.
 
 ## Best Practices
 
-### 1. Use Presets for Common Tasks
+### 1. Reuse Config Files for Common Tasks
 ```bash
-# Use manufacturing standard preset
+# Note: there is no --preset flag; pass the values as CLI flags
 python scripts/gc_content_optimization.py \
     --config configs/gc_content_optimization_config.json \
-    --preset manufacturing_standard \
+    --gc-min 0.4 --gc-max 0.6 \
     --input INPUT --output OUTPUT
 ```
 

@@ -228,8 +228,12 @@ def run_codon_optimization(
     elif isinstance(input_file, str) and _looks_like_dna(input_file):
         sequence = input_file.upper().replace(' ', '').replace('\n', '')
         input_source = "direct_sequence"
+    elif input_file:
+        # A path/sequence WAS given but cannot be resolved - do not silently
+        # substitute a random sequence for it.
+        raise FileNotFoundError(f"Input file not found: {input_file}")
     else:
-        # Generate random protein and reverse translate
+        # No input given -> generate a random protein and reverse translate
         protein = random_protein_sequence(config["default_protein_length"], seed=42)
         sequence = reverse_translate(protein)
         input_source = f"generated_protein_{config['default_protein_length']}aa"

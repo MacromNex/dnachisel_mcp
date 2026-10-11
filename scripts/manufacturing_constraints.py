@@ -253,8 +253,12 @@ def run_manufacturing_constraints(
     elif isinstance(input_file, str) and _looks_like_dna(input_file):
         sequence = input_file.upper().replace(' ', '').replace('\n', '')
         input_source = "direct_sequence"
+    elif input_file:
+        # A path/sequence WAS given but cannot be resolved - do not silently
+        # substitute a random sequence for it.
+        raise FileNotFoundError(f"Input file not found: {input_file}")
     else:
-        # Generate random sequence
+        # No input given -> generate a random sequence
         sequence = random_dna_sequence(config["default_sequence_length"], seed=42)
         input_source = f"generated_{config['default_sequence_length']}bp"
 

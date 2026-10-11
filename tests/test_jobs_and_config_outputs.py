@@ -136,3 +136,40 @@ def test_config_max_enzymes_is_enforced(tmp_path):
     assert code == 0, log
     assert re.search(r"Enzymes targeted: (\d+)", log).group(1) == "3"
     assert cut_positions(load(out), ["BsaI", "BsmBI", "AarI"]) == {}
+
+
+def _wait(job_manager, jid, timeout=300):
+    deadline = time.time() + timeout
+    st = job_manager.get_job_status(jid)
+    while st.get("status") in ("pending", "running") and time.time() < deadline:
+        time.sleep(1)
+        st = job_manager.get_job_status(jid)
+    return st
+
+
+def test_submit_with_output_dir_reports_the_artifact(tmp_path):
+    """BUG-BD: an explicit output_dir must not hide the produced file."""
+    import server
+    from jobs.manager import job_manager
+
+    # codon (single file -> output_file)
+    outdir = tmp_path / "codon"
+    r = server.submit_codon_optimization(input_file=str(SAMPLE), species="e_coli",
+                                         output_dir=str(outdir), job_name="od_codon")
+    st = _wait(job_manager, r["job_id"])
+    assert st.get("status") == "completed", st
+    res = job_manager.get_job_result(r["job_id"])
+    assert res.get("result_available") is True
+    assert res.get("output_file", "").startswith(str(outdir))
+    assert Path(res["output_file"]).exists() and "sequence" in res
+
+    # comprehensive (single file -> output_file)
+    outdir2 = tmp_path / "comp"
+    r2 = server.submit_comprehensive_optimization(input_file=str(SAMPLE), species="e_coli",
+                                                  gc_target=0.5, output_dir=str(outdir2),
+                                                  job_name="od_comp")
+    st2 = _wait(job_manager, r2["job_id"])
+    assert st2.get("status") == "completed", st2
+    res2 = job_manager.get_job_result(r2["job_id"])
+    assert res2.get("result_available") is True
+    assert res2.get("output_file", "").startswith(str(outdir2))

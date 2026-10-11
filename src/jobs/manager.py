@@ -122,10 +122,23 @@ class JobManager:
                     metadata["error"] = None
                 elif process.returncode == 0:
                     metadata["status"] = JobStatus.COMPLETED.value
-                    # Try to load output for result
-                    output_file = job_dir / "output.fasta"
-                    if output_file.exists():
-                        metadata["output_file"] = str(output_file)
+                    # Record the artifact the caller asked for (an explicit
+                    # --output, e.g. <output_dir>/codon_optimized.fasta) before
+                    # falling back to the manager's own default location.
+                    script_root = Path(script_path).parent.parent
+                    candidates = []
+                    for key in ("output", "output_file"):
+                        value = args.get(key)
+                        if value:
+                            candidate = Path(str(value))
+                            if not candidate.is_absolute():
+                                candidate = script_root / candidate
+                            candidates.append(candidate)
+                    candidates.append(job_dir / "output.fasta")
+                    for candidate in candidates:
+                        if candidate.exists():
+                            metadata["output_file"] = str(candidate)
+                            break
                     # Batch jobs write several files into --output-dir instead
                     out_dir = args.get("output_dir")
                     if out_dir and Path(out_dir).is_dir():

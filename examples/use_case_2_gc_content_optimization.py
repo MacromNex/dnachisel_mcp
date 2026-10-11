@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from dnachisel import (
     DnaOptimizationProblem,
@@ -97,6 +98,9 @@ def optimize_gc_content(sequence, gc_min=0.4, gc_max=0.6, window_size=50,
         print(f"Average window GC content: {sum(window_gcs)/len(window_gcs):.1%}")
 
     if output_file:
+        out_dir = os.path.dirname(output_file)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
         with open(output_file, 'w') as f:
             f.write(f">GC_optimized_sequence_global_{final_gc:.1%}\n")
             f.write(final_sequence)
@@ -120,7 +124,7 @@ def main():
     )
     parser.add_argument(
         "--output", "-o",
-        default="gc_optimized_sequence.fasta",
+        default="results/gc_optimized_sequence.fasta",
         help="Output file for optimized sequence"
     )
     parser.add_argument(

@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from dnachisel import (
     DnaOptimizationProblem,
@@ -209,6 +210,9 @@ def comprehensive_optimization(sequence, species="e_coli", coding_regions=None,
                 print(f"  Region {i+1}: Error verifying protein: {e}")
 
     if output_file:
+        out_dir = os.path.dirname(output_file)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
         with open(output_file, 'w') as f:
             f.write(f">Comprehensively_optimized_for_{species}_GC_{final_gc:.1%}\n")
             f.write(final_sequence)
@@ -235,7 +239,7 @@ def main():
     )
     parser.add_argument(
         "--output", "-o",
-        default="comprehensive_optimized.fasta",
+        default="results/comprehensive_optimized.fasta",
         help="Output file for optimized sequence"
     )
     parser.add_argument(

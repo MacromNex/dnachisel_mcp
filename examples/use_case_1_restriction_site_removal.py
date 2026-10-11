@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from dnachisel import DnaOptimizationProblem, AvoidPattern, random_dna_sequence
 from Bio.Restriction import AllEnzymes
@@ -73,6 +74,9 @@ def remove_restriction_sites(sequence, enzyme_names=None, output_file=None):
     final_sequence = problem.sequence
 
     if output_file:
+        out_dir = os.path.dirname(output_file)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
         with open(output_file, 'w') as f:
             f.write(f">Optimized_sequence_no_restriction_sites\n")
             f.write(final_sequence)
@@ -96,7 +100,7 @@ def main():
     )
     parser.add_argument(
         "--output", "-o",
-        default="optimized_no_restriction_sites.fasta",
+        default="results/optimized_no_restriction_sites.fasta",
         help="Output file for optimized sequence"
     )
     parser.add_argument(

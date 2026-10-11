@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from dnachisel import (
     DnaOptimizationProblem,
@@ -162,6 +163,9 @@ def apply_manufacturing_constraints(sequence, provider="gen9", output_file=None)
     print(f"All constraints satisfied: {all(c.passes for c in problem.constraints_evaluations())}")
 
     if output_file:
+        out_dir = os.path.dirname(output_file)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
         with open(output_file, 'w') as f:
             f.write(f">{provider.upper()}_compliant_sequence\n")
             f.write(final_sequence)
@@ -204,7 +208,7 @@ def main():
 
     # Set default output file if not provided
     if args.output is None:
-        args.output = f"{args.provider}_optimized.fasta"
+        args.output = f"results/{args.provider}_optimized.fasta"
 
     # Get input sequence
     if args.input:

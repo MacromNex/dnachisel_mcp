@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from dnachisel import (
     DnaOptimizationProblem,
@@ -120,6 +121,9 @@ def optimize_codons(sequence, species="e_coli", location=None, output_file=None)
     print(f"Codons potentially optimized: {changes//3}")
 
     if output_file:
+        out_dir = os.path.dirname(output_file)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
         with open(output_file, 'w') as f:
             f.write(f">Codon_optimized_for_{species}\n")
             f.write(final_sequence)
@@ -142,7 +146,7 @@ def main():
     )
     parser.add_argument(
         "--output", "-o",
-        default="codon_optimized_sequence.fasta",
+        default="results/codon_optimized_sequence.fasta",
         help="Output file for optimized sequence"
     )
     parser.add_argument(

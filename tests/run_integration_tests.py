@@ -4,6 +4,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -90,6 +91,7 @@ class MCPTestRunner:
                 cancel_job, list_jobs, remove_restriction_sites,
                 optimize_gc_content, apply_manufacturing_constraints,
                 submit_codon_optimization, submit_comprehensive_optimization,
+                submit_batch_restriction_site_removal, submit_batch_gc_optimization,
                 validate_dna_sequence, get_optimization_presets
             )
 
@@ -100,6 +102,7 @@ class MCPTestRunner:
                     "cancel_job", "list_jobs", "remove_restriction_sites",
                     "optimize_gc_content", "apply_manufacturing_constraints",
                     "submit_codon_optimization", "submit_comprehensive_optimization",
+                    "submit_batch_restriction_site_removal", "submit_batch_gc_optimization",
                     "validate_dna_sequence", "get_optimization_presets"
                 ]
             }
@@ -376,6 +379,81 @@ class MCPTestRunner:
             self.log(f"Error handling test failed: {e}", "FAIL")
             return False
 
+    def test_sync_tool_artifacts(self) -> bool:
+        """Run a sync tool end-to-end and verify the FASTA artifact."""
+        self.log("Testing sync tool artifact...")
+        sample = self.project_root / "examples" / "data" / "sample_gene.fasta"
+        if not sample.exists():
+            self.results["tests"]["sync_tool_artifacts"] = {"status": "skipped", "reason": "sample data missing"}
+            return True
+        try:
+            from server import remove_restriction_sites
+            out_dir = Path(tempfile.mkdtemp(prefix="dnachisel_sync_"))
+            out_file = out_dir / "no_sites.fasta"
+            result = remove_restriction_sites(
+                input_file=str(sample), enzyme_names=["BsaI"], output_file=str(out_file))
+            content = out_file.read_text().strip() if out_file.exists() else ""
+            success = (
+                isinstance(result, dict) and result.get("status") == "success"
+                and content.startswith(">") and len(content) > 1
+            )
+            self.results["tests"]["sync_tool_artifacts"] = {
+                "status": "passed" if success else "failed",
+                "tool": "remove_restriction_sites",
+                "output_file": str(out_file),
+                "bytes": out_file.stat().st_size if out_file.exists() else 0,
+            }
+            if success:
+                self.log(f"Sync artifact written ({out_file.stat().st_size} bytes)", "PASS")
+            else:
+                self.log(f"Sync artifact missing/invalid: {result}", "FAIL")
+                self.issues.append("sync tool artifact missing or invalid")
+            return success
+        except Exception as e:
+            self.results["tests"]["sync_tool_artifacts"] = {"status": "error", "error": str(e)}
+            self.log(f"Sync artifact test failed: {e}", "FAIL")
+            self.issues.append(f"sync artifact error: {e}")
+            return False
+
+    def test_batch_tools_execution(self) -> bool:
+        """Submit a batch job, wait for a terminal status, verify output files."""
+        self.log("Testing batch tools execution...")
+        sample = self.project_root / "examples" / "data" / "sample_gene.fasta"
+        if not sample.exists():
+            self.results["tests"]["batch_tools"] = {"status": "skipped", "reason": "sample data missing"}
+            return True
+        try:
+            from server import submit_batch_restriction_site_removal, get_job_status
+            out_dir = Path(tempfile.mkdtemp(prefix="dnachisel_batch_"))
+            job = submit_batch_restriction_site_removal(
+                input_files=[str(sample)], output_dir=str(out_dir), job_name="integration_batch")
+            job_id = job["job_id"]
+            self.job_ids.append(job_id)
+            deadline = time.time() + 180
+            status_result = get_job_status(job_id)
+            while status_result.get("status") in ("pending", "running") and time.time() < deadline:
+                time.sleep(1)
+                status_result = get_job_status(job_id)
+            produced = sorted(p.name for p in out_dir.glob("*.fasta"))
+            success = status_result.get("status") == "completed" and len(produced) >= 1
+            self.results["tests"]["batch_tools"] = {
+                "status": "passed" if success else "failed",
+                "job_id": job_id,
+                "terminal_status": status_result.get("status"),
+                "outputs": produced,
+            }
+            if success:
+                self.log(f"Batch job {job_id} produced {len(produced)} file(s)", "PASS")
+            else:
+                self.log(f"Batch job did not complete (status={status_result.get('status')})", "FAIL")
+                self.issues.append(f"batch tools failed (status={status_result.get('status')})")
+            return success
+        except Exception as e:
+            self.results["tests"]["batch_tools"] = {"status": "error", "error": str(e)}
+            self.log(f"Batch tools test failed: {e}", "FAIL")
+            self.issues.append(f"batch tools error: {e}")
+            return False
+
     def cleanup(self):
         """Clean up any test jobs."""
         self.log("Cleaning up test jobs...")
@@ -396,6 +474,8 @@ class MCPTestRunner:
             ("Job Manager", self.test_job_manager),
             ("Sample Data", self.test_sample_data_availability),
             ("Sync Tools", self.test_sync_tool_execution),
+            ("Sync Artifact", self.test_sync_tool_artifacts),
+            ("Batch Tools", self.test_batch_tools_execution),
             ("Presets", self.test_preset_retrieval),
             ("Job Workflow", self.test_job_submission_workflow),
             ("Error Handling", self.test_error_handling)

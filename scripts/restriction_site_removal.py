@@ -253,8 +253,18 @@ def main():
     # Load config if provided
     config = None
     if args.config:
-        with open(args.config) as f:
-            config = json.load(f)
+        try:
+            with open(args.config) as f:
+                config = json.load(f)
+        except FileNotFoundError:
+            print(f"❌ Error: Config file not found: {args.config}")
+            sys.exit(1)
+        except json.JSONDecodeError as e:
+            print(f"❌ Error: Invalid JSON in config file: {e}")
+            sys.exit(1)
+        if not isinstance(config, dict):
+            print(f"❌ Error: Config file must contain a JSON object: {args.config}")
+            sys.exit(1)
 
     # Override config with CLI args
     if config is None:

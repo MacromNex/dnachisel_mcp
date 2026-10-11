@@ -150,6 +150,10 @@ def run_restriction_site_removal(
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # Validate merged config values (CLI and --config go through here)
+    if config.get("max_enzymes") is not None and config["max_enzymes"] < 1:
+        raise ValueError(f"Maximum number of enzymes must be >= 1 (got {config['max_enzymes']})")
+
 
     # Load input sequence
     if input_path and input_path.exists():

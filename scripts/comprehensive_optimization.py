@@ -217,6 +217,10 @@ def run_comprehensive_optimization(
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # Validate merged config values (CLI and --config go through here)
+    if config.get("default_protein_length") is not None and config["default_protein_length"] < 1:
+        raise ValueError(f"Random protein length must be >= 1 (got {config['default_protein_length']})")
+
 
     # Override config with direct parameters
     if species is not None:

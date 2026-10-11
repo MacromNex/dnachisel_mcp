@@ -235,6 +235,10 @@ def run_manufacturing_constraints(
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # Validate merged config values (CLI and --config go through here)
+    if config.get("default_sequence_length") is not None and config["default_sequence_length"] < 1:
+        raise ValueError(f"Random sequence length must be >= 1 (got {config['default_sequence_length']})")
+
 
     # Override config with direct parameters
     if provider is not None:

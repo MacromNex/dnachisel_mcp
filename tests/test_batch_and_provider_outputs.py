@@ -5,6 +5,7 @@ output does not obviously reveal (per-file batch results, sliding-window GC,
 and all four synthesis-provider specifications).
 """
 
+import json
 import re
 import subprocess
 import sys
@@ -183,3 +184,24 @@ def test_invalid_locations_are_rejected_clearly(tmp_path):
                              "--coding-start", "0", "--coding-end", "99999", "--coding-strand", "1",
                              "--output", str(out))
     assert code == 1 and "beyond the sequence length" in log
+
+
+def test_invalid_config_numeric_values_are_rejected(tmp_path):
+    """--config values must be validated like CLI options (clear message)."""
+    cfg = tmp_path / "gc.json"
+    cfg.write_text(json.dumps({"window_size": 0}))
+    code, log = run_script("gc_content_optimization.py", "--config", str(cfg),
+                           "--input", str(HIGHGC), "--output", str(tmp_path / "a.fasta"))
+    assert code == 1 and "Sliding-window size must be >= 1" in log
+
+    cfg2 = tmp_path / "codon.json"
+    cfg2.write_text(json.dumps({"default_protein_length": 0}))
+    code, log = run_script("codon_optimization.py", "--config", str(cfg2),
+                           "--output", str(tmp_path / "b.fasta"))
+    assert code == 1 and "Random protein length must be >= 1" in log
+
+    cfg3 = tmp_path / "mfg.json"
+    cfg3.write_text(json.dumps({"default_sequence_length": -1}))
+    code, log = run_script("manufacturing_constraints.py", "--config", str(cfg3),
+                           "--output", str(tmp_path / "c.fasta"))
+    assert code == 1 and "Random sequence length must be >= 1" in log

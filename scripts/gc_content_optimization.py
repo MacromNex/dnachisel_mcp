@@ -149,6 +149,10 @@ def run_gc_content_optimization(
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
+    # Validate merged config values (CLI and --config go through here)
+    if config.get("window_size") is not None and config["window_size"] < 1:
+        raise ValueError(f"Sliding-window size must be >= 1 (got {config['window_size']})")
+
 
     # Override config with direct parameters
     if gc_min is not None:

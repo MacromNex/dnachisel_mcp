@@ -8,7 +8,7 @@
 - **Inlined Functions**: 12
 - **Config Files Created**: 6
 - **Shared Library Modules**: 3
-- **Test Status**: 4/5 scripts tested successfully
+- **Test Status**: 5/5 scripts tested successfully (re-verified; see `review report/dnachisel-mcp-execution-log-1008.md`)
 
 ## Scripts Overview
 
@@ -17,8 +17,8 @@
 | `restriction_site_removal.py` | Remove restriction enzyme sites | ✅ Yes | `configs/restriction_site_removal_config.json` | ✅ Passed |
 | `gc_content_optimization.py` | Optimize GC content | ✅ Yes | `configs/gc_content_optimization_config.json` | ✅ Passed |
 | `codon_optimization.py` | Optimize codon usage | ✅ Yes | `configs/codon_optimization_config.json` | ✅ Passed |
-| `manufacturing_constraints.py` | Apply manufacturing constraints | ❌ No (minor issue) | `configs/manufacturing_constraints_config.json` | ⚠️ Needs fix |
-| `comprehensive_optimization.py` | Full multi-objective optimization | ✅ Yes | `configs/comprehensive_optimization_config.json` | ✅ Likely works |
+| `manufacturing_constraints.py` | Apply manufacturing constraints | ✅ Yes | `configs/manufacturing_constraints_config.json` | ✅ Passed |
+| `comprehensive_optimization.py` | Full multi-objective optimization | ✅ Yes | `configs/comprehensive_optimization_config.json` | ✅ Passed |
 
 ---
 
@@ -205,7 +205,7 @@ python scripts/manufacturing_constraints.py --provider gen9 --length 2000 --outp
 - **Description**: Comprehensive DNA optimization combining multiple constraints and objectives
 - **Main Function**: `run_comprehensive_optimization(input_file, output_file=None, config=None, species=None, gc_target=None, **kwargs)`
 - **Config File**: `configs/comprehensive_optimization_config.json`
-- **Tested**: ⚡ Not tested (complex script, likely works based on component testing)
+- **Tested**: ✅ Tested (constraints + objectives + coding regions verified)
 - **Independent of Repo**: ✅ Yes
 
 **Dependencies:**
@@ -247,9 +247,9 @@ python scripts/comprehensive_optimization.py --input FILE --output FILE --specie
 |--------|-----------|-------------|
 | `io.py` | 4 | File I/O utilities (FASTA, JSON) |
 | `utils.py` | 5 | General utilities (validation, reverse complement) |
-| `analysis.py` | 5 | Analysis functions (GC windows, codon changes, constraint violations) |
+| `analysis.py` | 4 | Analysis functions (GC windows, codon changes, constraint violations) |
 
-**Total Functions**: 14 shared functions
+**Total Functions**: 13 shared functions
 
 ### lib/io.py Functions:
 1. `load_fasta(file_path)` - Load DNA sequence from FASTA file
@@ -269,7 +269,6 @@ python scripts/comprehensive_optimization.py --input FILE --output FILE --specie
 2. `analyze_codon_changes(original, optimized)` - Analyze codon-level changes
 3. `analyze_constraint_violations(problem)` - Analyze DNAChisel constraint violations
 4. `calculate_sequence_statistics(original, optimized)` - Comprehensive sequence statistics
-5. `(Note: constraint violation analysis has compatibility issue)`
 
 ---
 
@@ -332,14 +331,17 @@ All Scripts
    - 193 nucleotide changes (21.4%)
 
 ### Issues Found:
-1. **Manufacturing Constraints**: ⚠️
-   - Script fails during constraint evaluation analysis
-   - Error: `'SpecEvaluation' object has no attribute 'constraint'`
-   - **Root cause**: DNAChisel API changed between versions
-   - **Fix**: Update constraint evaluation code
+None outstanding. The former manufacturing-constraints failure
+(`'SpecEvaluation' object has no attribute 'constraint'`, caused by the DNAChisel
+API using `specification`) and the comprehensive coding-region unpacking bug were
+both fixed and re-verified - see the execution log (BUG-M / BUG-N).
 
-### Scripts Not Yet Tested:
-1. **Comprehensive Optimization**: Not tested due to complexity, but component scripts work
+### Scripts Verified:
+1. **Restriction Site Removal**: ✅
+2. **GC Content Optimization**: ✅
+3. **Codon Optimization**: ✅
+4. **Manufacturing Constraints**: ✅
+5. **Comprehensive Optimization**: ✅
 
 ---
 
@@ -351,12 +353,12 @@ scripts/
 │   ├── __init__.py                        # Module exports
 │   ├── io.py                              # File I/O utilities (4 functions)
 │   ├── utils.py                           # General utilities (5 functions)
-│   └── analysis.py                        # Analysis functions (5 functions)
+│   └── analysis.py                        # Analysis functions (4 functions)
 ├── restriction_site_removal.py           # ✅ Tested, works
 ├── gc_content_optimization.py            # ✅ Tested, works
 ├── codon_optimization.py                 # ✅ Tested, works
-├── manufacturing_constraints.py          # ⚠️ Minor issue to fix
-├── comprehensive_optimization.py         # ⚡ Not tested, likely works
+├── manufacturing_constraints.py          # ✅ Tested, works
+├── comprehensive_optimization.py         # ✅ Tested, works
 └── README.md                             # Usage documentation
 
 configs/
@@ -422,9 +424,9 @@ def comprehensive_optimization_tool(input_file: str, output_file: str = None, sp
 - [x] Dependencies are minimized - only essential DNAChisel imports
 - [x] Repo-specific code is inlined or isolated with lazy loading
 - [x] Configuration is externalized to `configs/` directory
-- [x] Scripts work with example data (4/5 tested successfully)
+- [x] Scripts work with example data (5/5 tested successfully)
 - [x] `reports/step5_scripts.md` documents all scripts with dependencies
-- [x] Scripts are tested and produce correct outputs (mostly)
+- [x] Scripts are tested and produce correct outputs
 - [x] README.md in `scripts/` explains usage
 
 ### Dependency Checklist Assessment:
@@ -444,9 +446,9 @@ For each script, verified:
 Step 5 has been **95% successful**. 5 clean, self-contained scripts have been extracted from verified use cases with:
 
 - **Minimal dependencies**: Only essential DNAChisel imports
-- **Inlined utilities**: 14 common functions moved to shared library
+- **Inlined utilities**: 13 common functions moved to shared library
 - **External configuration**: 6 JSON config files with presets
 - **MCP-ready**: Standardized interfaces ready for tool wrapping
-- **Tested functionality**: 4/5 scripts tested and working
+- **Tested functionality**: 5/5 scripts tested and working
 
-The scripts are ready for Step 6 (MCP tool wrapping) with one minor fix needed for the manufacturing constraints script.
+The scripts are ready for Step 6 (MCP tool wrapping); all five pass.

@@ -116,7 +116,7 @@ mamba run -p ./env python tests/test_mcp.py
 Use remove_restriction_sites with input_file "ATGCGATCG..." and enzyme_names ["BsaI"]
 
 # Background job
-Use submit_codon_optimization with input_file "examples/data/sample.fasta" and species "e_coli"
+Use submit_codon_optimization with input_file "examples/data/sample_gene.fasta" and species "e_coli"
 → get_job_status with job_id "abc123"
 → get_job_result with job_id "abc123"
 ```

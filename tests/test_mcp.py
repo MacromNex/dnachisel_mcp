@@ -11,7 +11,7 @@ from pathlib import Path
 # Add the src directory to the path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-def test_imports():
+def check_imports():
     """Test that all modules can be imported correctly."""
     print("Testing imports...")
 
@@ -42,7 +42,7 @@ def test_imports():
         print(f"❌ Import error: {e}")
         return False
 
-def test_sync_tool():
+def check_sync_tool():
     """Test a synchronous tool with a simple sequence."""
     print("\nTesting synchronous tool...")
 
@@ -80,7 +80,7 @@ def test_sync_tool():
         print(f"❌ Sync tool test failed: {e}")
         return False
 
-def test_job_manager():
+def check_job_manager():
     """Test the job manager functionality."""
     print("\nTesting job manager...")
 
@@ -110,7 +110,7 @@ def test_job_manager():
         print(f"❌ Job manager test failed: {e}")
         return False
 
-def test_validation():
+def check_validation():
     """Test sequence validation utility."""
     print("\nTesting sequence validation...")
 
@@ -144,15 +144,33 @@ def test_validation():
         print(f"❌ Validation test failed: {e}")
         return False
 
+# --- pytest entry points -------------------------------------------------------
+# The check_* helpers return bools so the standalone runner can count them.
+# pytest ignores return values, so wrap each one in an assert to make a failing
+# check actually fail the test suite.
+
+def test_imports():
+    assert check_imports()
+
+def test_sync_tool():
+    assert check_sync_tool()
+
+def test_job_manager():
+    assert check_job_manager()
+
+def test_validation():
+    assert check_validation()
+
+
 def main():
     """Run all tests."""
     print("🧪 Testing DnaChisel MCP Server\n" + "="*50)
 
     tests = [
-        test_imports,
-        test_sync_tool,
-        test_job_manager,
-        test_validation
+        check_imports,
+        check_sync_tool,
+        check_job_manager,
+        check_validation
     ]
 
     passed = 0

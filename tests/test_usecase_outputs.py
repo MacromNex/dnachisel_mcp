@@ -1,0 +1,110 @@
+"""Semantic verification of the examples/use_case_*.py scripts.
+
+Same idea as tests/test_semantic_outputs.py: re-derive the promised property
+from the produced FASTA instead of trusting exit codes or printed stats.
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from Bio import SeqIO
+from Bio.Restriction import RestrictionBatch
+from Bio.Seq import Seq
+from dnachisel import translate
+from dnachisel.biotools import gc_content
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+SAMPLE = PROJECT_ROOT / "examples" / "data" / "sample_gene.fasta"
+HIGHGC = PROJECT_ROOT / "examples" / "data" / "high_gc_sequence.fasta"
+
+
+def load(path):
+    return str(SeqIO.read(str(path), "fasta").seq).upper()
+
+
+def run_use_case(script, *args):
+    proc = subprocess.run(
+        [PY, str(PROJECT_ROOT / "examples" / script), *args],
+        capture_output=True, text=True, cwd=str(PROJECT_ROOT), check=False,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def cut_positions(seq, enzymes):
+    found = RestrictionBatch(list(enzymes)).search(Seq(seq))
+    return {e: p for e, p in found.items() if p}
+
+
+def longest_homopolymer(seq):
+    return max((len(m.group(0)) for m in re.finditer(r"(A+|T+|G+|C+)", seq)), default=0)
+
+
+def bad_windows(seq, lo, hi, window):
+    bad = []
+    for i in range(0, max(1, len(seq) - window + 1)):
+        w = seq[i:i + window]
+        if len(w) < window:
+            break
+        g = (w.count("G") + w.count("C")) / len(w)
+        if not lo <= g <= hi:
+            bad.append(i)
+    return bad
+
+
+def test_use_case_1_removes_sites(tmp_path):
+    out = tmp_path / "u1.fasta"
+    code, log = run_use_case("use_case_1_restriction_site_removal.py",
+                             "--input", str(SAMPLE), "--enzyme", "BsaI",
+                             "--enzyme", "BsmBI", "--output", str(out))
+    assert code == 0, log
+    src, res = load(SAMPLE), load(out)
+    assert cut_positions(res, ["BsaI", "BsmBI"]) == {}
+    assert len(src) == len(res)
+
+
+def test_use_case_2_reaches_gc_range(tmp_path):
+    out = tmp_path / "u2.fasta"
+    code, log = run_use_case("use_case_2_gc_content_optimization.py", "--input", str(HIGHGC),
+                             "--gc-min", "0.4", "--gc-max", "0.6", "--output", str(out))
+    assert code == 0, log
+    assert 0.4 - 1e-9 <= gc_content(load(out)) <= 0.6 + 1e-9
+
+
+def test_use_case_3_preserves_protein(tmp_path):
+    out = tmp_path / "u3.fasta"
+    code, log = run_use_case("use_case_3_codon_optimization.py", "--input", str(SAMPLE),
+                             "--species", "e_coli", "--output", str(out))
+    assert code == 0, log
+    assert translate(load(SAMPLE)) == translate(load(out))
+    assert translate(load(out))[:-1].count("*") == 0
+
+
+def test_use_case_4_satisfies_gen9_spec(tmp_path):
+    out = tmp_path / "u4.fasta"
+    code, log = run_use_case("use_case_4_manufacturing_constraints.py", "--input", str(SAMPLE),
+                             "--provider", "gen9", "--output", str(out))
+    assert code == 0, log
+    res = load(out)
+    assert cut_positions(res, ["BsaI", "AarI"]) == {}
+    assert 0.40 - 1e-9 <= gc_content(res) <= 0.65 + 1e-9
+    assert longest_homopolymer(res) <= 9
+    assert bad_windows(res, 0.25, 0.80, 100) == []
+
+
+def test_use_case_5_honours_gc_target(tmp_path):
+    src = load(SAMPLE)
+    for target in (0.4, 0.5, 0.6):
+        out = tmp_path / f"u5_{target}.fasta"
+        code, log = run_use_case("use_case_5_comprehensive_optimization.py",
+                                 "--input", str(SAMPLE), "--species", "e_coli",
+                                 "--gc-target", str(target), "--output", str(out))
+        assert code == 0, log
+        res = load(out)
+        assert abs(gc_content(res) - target) <= 0.05, (
+            f"gc_target={target} produced GC={gc_content(res):.3f}"
+        )
+        assert translate(src) == translate(res)
+        assert cut_positions(res, ["BsaI", "BsmBI", "AarI"]) == {}

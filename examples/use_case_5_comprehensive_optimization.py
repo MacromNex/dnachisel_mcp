@@ -112,7 +112,10 @@ def comprehensive_optimization(sequence, species="e_coli", coding_regions=None,
 
     # 2. GC content optimization
     gc_objectives = [
-        EnforceGCContent(gc_target, boost=1000)  # High boost for strong preference
+        # target= makes this an optimisation TARGET (minimise |GC - target|).
+        # A positional value would bind to 'mini' (= "GC >= target") and the
+        # optimiser would drift up to the constraint ceiling instead.
+        EnforceGCContent(target=gc_target, boost=1000)  # High boost for strong preference
     ]
     objectives.extend(gc_objectives)
     print(f"Added {len(gc_objectives)} GC content objectives (target: {gc_target:.1%})")

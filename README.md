@@ -46,6 +46,7 @@ DnaChisel MCP provides comprehensive DNA sequence optimization through both stan
 │   ├── codon_optimization.py            # Codon optimization
 │   ├── manufacturing_constraints.py     # Synthesis provider constraints
 │   ├── comprehensive_optimization.py    # Multi-objective optimization
+│   ├── cleanup_jobs.py                  # Safe jobs/ cleanup (dry-run default)
 │   └── lib/                # Shared utilities
 │       ├── __init__.py
 │       ├── io.py           # File I/O functions
@@ -58,6 +59,7 @@ DnaChisel MCP provides comprehensive DNA sequence optimization through both stan
 │       ├── example_sequence.gbk        # GenBank example with annotations
 │       ├── record.gb                   # Multi-objective optimization example
 │       └── README.md                   # Data description
+├── tests/                  # test_mcp.py, run_integration_tests.py, test_cleanup_jobs.py
 ├── configs/                # Configuration files
 │   ├── restriction_site_removal_config.json
 │   ├── gc_content_optimization_config.json
@@ -589,6 +591,19 @@ print(job_manager.get_job_log('JOB_ID'))
 **Problem:** Job failed
 ```
 Use get_job_log with job_id "JOB_ID" and tail 100 to see error details
+```
+
+**Problem:** Jobs accumulating on disk
+```bash
+# Preview what would be cleaned (dry-run by default, deletes nothing).
+# Only terminal jobs (completed/failed/cancelled) older than 30 days qualify.
+python scripts/cleanup_jobs.py --older-than-days 30
+
+# Archive reviewed jobs (moves them into a YYYY-MM/<job_id> tree)
+python scripts/cleanup_jobs.py --older-than-days 30 --archive-dir ~/dnachisel-job-archive --apply
+
+# Permanent deletion requires the explicit --delete flag
+python scripts/cleanup_jobs.py --older-than-days 30 --delete --apply
 ```
 
 ### Common Script Issues

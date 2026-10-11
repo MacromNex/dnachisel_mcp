@@ -26,6 +26,7 @@ class JobManager:
         self.jobs_dir = jobs_dir or Path(__file__).parent.parent.parent / "jobs"
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
         self._running_jobs: Dict[str, subprocess.Popen] = {}
+        self._cancelled: set = set()
 
     def submit_job(
         self,
@@ -115,8 +116,11 @@ class JobManager:
                     self._running_jobs[job_id] = process
                     process.wait()
 
-                # Update status
-                if process.returncode == 0:
+                # Update status (do not overwrite a cancellation)
+                if job_id in self._cancelled:
+                    metadata["status"] = JobStatus.CANCELLED.value
+                    metadata["error"] = None
+                elif process.returncode == 0:
                     metadata["status"] = JobStatus.COMPLETED.value
                     # Try to load output for result
                     output_file = job_dir / "output.fasta"
@@ -132,9 +136,12 @@ class JobManager:
                 logger.error(f"Job {job_id} failed: {e}")
 
             finally:
+                if job_id in self._cancelled:
+                    metadata["status"] = JobStatus.CANCELLED.value
                 metadata["completed_at"] = datetime.now().isoformat()
                 self._save_metadata(job_id, metadata)
                 self._running_jobs.pop(job_id, None)
+                self._cancelled.discard(job_id)
 
         thread = threading.Thread(target=run_job, daemon=True)
         thread.start()
@@ -220,6 +227,7 @@ class JobManager:
         """Cancel a running job."""
         if job_id in self._running_jobs:
             try:
+                self._cancelled.add(job_id)
                 self._running_jobs[job_id].terminate()
                 metadata = self._load_metadata(job_id)
                 if metadata:

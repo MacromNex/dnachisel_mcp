@@ -231,6 +231,10 @@ fastmcp install mcp-json src/server.py --name DnaChisel \
 
 > FastMCP 4 renamed this command: `fastmcp install <server.py>` (FastMCP < 4)
 > is now `fastmcp install <client> <server.py>`.
+>
+> If `DnaChisel` is already registered the install exits 1 with
+> `... exists in local config`; remove it first (e.g.
+> `claude mcp remove DnaChisel`).
 
 ### Option 2: Manual Installation for Claude Code
 
@@ -241,6 +245,10 @@ claude mcp add DnaChisel -- $(pwd)/env/bin/python $(pwd)/src/server.py
 # Verify installation
 claude mcp list
 ```
+
+> Re-running `claude mcp add DnaChisel ...` when it is already registered exits
+> 1 with `MCP server DnaChisel already exists in local config`; run
+> `claude mcp remove DnaChisel` first (see Troubleshooting).
 
 ### Option 3: Configure manually in `~/.claude.json`
 

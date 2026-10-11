@@ -238,17 +238,17 @@ from scripts.lib import analyze_gc_windows, analyze_codon_changes
 
 ## Configuration
 
-Configuration files in `../configs/` provide:
-- Default parameters for each script
-- Optimization presets
-- Provider-specific constraints
-- Species information
+Configuration files in `../configs/` contain:
+- Default parameters for each script (these are read and take effect)
+- Optimization presets, provider-specific constraints and species information
+  (**present in the JSON but not yet wired into the scripts** - see
+  `../configs/README.md`)
 
 **Example config usage**:
 ```bash
 python scripts/restriction_site_removal.py \
-    --input FILE --output FILE \
-    --config configs/custom_config.json
+    --input examples/data/sample_gene.fasta --output results/no_sites.fasta \
+    --config configs/restriction_site_removal_config.json
 ```
 
 ## Output Format

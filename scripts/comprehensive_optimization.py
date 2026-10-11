@@ -48,10 +48,8 @@ DEFAULT_CONFIG = {
     ],
     "gc_target": 0.5,
     "default_protein_length": 800,
-    "manufacturing_provider": "gen9",  # Default manufacturing constraints
     "optimization_phases": ["constraints", "objectives"],
     "output_format": "fasta",
-    "verify_translation": True
 }
 
 # Manufacturing constraints (simplified from manufacturing script)
@@ -218,6 +216,27 @@ def run_comprehensive_optimization(
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
+    if config.get("verify_translation") is not None:
+        raise ValueError(
+            "Config key 'verify_translation' is not implemented by "
+            "comprehensive_optimization.py: protein preservation is ALWAYS verified "
+            "(gating it would let 'all_proteins_maintained' report True without "
+            f"checking anything). Got {config['verify_translation']!r}."
+        )
+    if config.get("manufacturing_provider") is not None:
+        raise ValueError(
+            "Config key 'manufacturing_provider' is not implemented by "
+            "comprehensive_optimization.py: the tool always applies its own "
+            "built-in manufacturing constraint set (see MANUFACTURING_CONSTRAINTS). "
+            f"Got {config['manufacturing_provider']!r}. Use the dedicated "
+            "manufacturing_constraints.py script for per-provider constraints."
+        )
+    _phases = config.get("optimization_phases")
+    if _phases is not None and list(_phases) != ["constraints", "objectives"]:
+        raise ValueError(
+            f"Config key 'optimization_phases' is fixed to ['constraints', 'objectives'] "
+            f"(the implemented pipeline); got {_phases!r}"
+        )
     _fmt = config.get("output_format")
     if _fmt is not None and str(_fmt).lower() != "fasta":
         raise ValueError(

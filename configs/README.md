@@ -288,6 +288,13 @@ The scripts validate the config file at load time:
   0-1, `--provider`/`--species` choices)
 - `output_format` must be `"fasta"` (only FASTA output is implemented; anything
   else is rejected instead of being silently ignored)
+- the **type** of every key a script actually reads is checked (numbers / lists /
+  strings), and numeric keys must be `>= 1`
+- `comprehensive_optimization.py` rejects three keys it does not implement rather
+  than ignoring them: `manufacturing_provider` (it always applies its own
+  built-in constraint set - use `manufacturing_constraints.py` for per-provider
+  constraints), `verify_translation` (protein preservation is always verified)
+  and any `optimization_phases` other than `["constraints", "objectives"]`
 
 Keys the scripts do not read are ignored silently. `_description` / `_source`
 are metadata only, and the richer `presets` / `enzyme_sets` / `providers` /

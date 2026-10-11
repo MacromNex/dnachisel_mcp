@@ -307,3 +307,25 @@ def test_batch_inputs_with_same_stem_do_not_overwrite(tmp_path):
         produced = sorted(out.glob("*.fasta"))
         assert len(produced) == 2, (script, [p.name for p in produced])
         assert len({p.read_text() for p in produced}) == 2, "outputs must not overwrite each other"
+
+
+def test_comprehensive_rejects_unimplemented_config_keys(tmp_path):
+    """Declared-but-unimplemented keys must not be silently ignored (BUG-BR/BS)."""
+    cases = [
+        ({"manufacturing_provider": "twist"}, "manufacturing_provider"),
+        ({"verify_translation": False}, "verify_translation"),
+        ({"optimization_phases": ["objectives"]}, "optimization_phases"),
+    ]
+    for i, (cfg, key) in enumerate(cases):
+        path = tmp_path / f"u{i}.json"
+        path.write_text(json.dumps(cfg))
+        code, log = run_script("comprehensive_optimization.py", "--config", str(path),
+                               "--input", str(SAMPLE), "--output", str(tmp_path / f"o{i}.fasta"))
+        assert code == 1, (key, log[-200:])
+        assert key in log, (key, log[-200:])
+
+    # the shipped config (keys removed) and a default run must still work
+    code, log = run_script("comprehensive_optimization.py",
+                           "--config", str(PROJECT_ROOT / "configs" / "comprehensive_optimization_config.json"),
+                           "--input", str(SAMPLE), "--output", str(tmp_path / "ok.fasta"))
+    assert code == 0, log[-200:]

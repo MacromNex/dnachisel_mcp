@@ -212,7 +212,7 @@ def apply_manufacturing_constraints(
         return {"status": "error", "error": str(e)}
 
 # ==============================================================================
-# Submit Tools (for long-running operations > 10 min)
+# Submit Tools (for long-running operations > 45 seconds)
 # ==============================================================================
 
 @mcp.tool()

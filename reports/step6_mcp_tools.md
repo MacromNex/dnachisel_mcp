@@ -58,9 +58,13 @@ Use remove_restriction_sites with input_file "examples/data/sample_gene.fasta" a
   "statistics": {
     "sequence_length": 720,
     "enzymes_targeted": 2,
-    "nucleotide_changes": 9,
-    "change_percentage": 1.23,
-    "optimization_successful": true
+    "constraints_created": 2,
+    "initial_violations": 2,
+    "final_violations": 0,
+    "nucleotide_changes": 26,
+    "change_percentage": 3.61,
+    "optimization_successful": true,
+    "sequence_changed": true
   }
 }
 ```
@@ -113,7 +117,7 @@ Use apply_manufacturing_constraints with input_file "examples/data/sample_gene.f
 - **Description**: Submit codon optimization for background processing
 - **Source Script**: `scripts/codon_optimization.py`
 - **Estimated Runtime**: >45 seconds
-- **Supports Batch**: ✅ Yes (via multiple job submissions)
+- **Supports Batch**: ❌ No (single input; use `submit_batch_*` for multiple files)
 
 **Parameters:**
 | Name | Type | Required | Default | Description |
@@ -135,7 +139,7 @@ Use submit_codon_optimization with input_file "examples/data/sample_gene.fasta" 
 - **Description**: Submit comprehensive DNA optimization for background processing
 - **Source Script**: `scripts/comprehensive_optimization.py`
 - **Estimated Runtime**: >65 seconds
-- **Supports Batch**: ✅ Yes
+- **Supports Batch**: ❌ No (single input; use `submit_batch_*` for multiple files)
 
 **Parameters:**
 | Name | Type | Required | Default | Description |
@@ -200,11 +204,17 @@ Use submit_comprehensive_optimization with input_file "examples/data/sample_gene
 {
   "status": "success",
   "valid": true,
-  "sequence_length": 100,
-  "gc_content": 0.45,
-  "composition": {"A": 25, "T": 30, "G": 20, "C": 25}
+  "sequence_length": 20,
+  "length": 20,
+  "nucleotide_changes": 0,
+  "change_percentage": 0.0,
+  "sequence_changed": false,
+  "original_gc": 0.5,
+  "optimized_gc": 0.5,
+  "gc_change": 0.0
 }
 ```
+On failure: `{"status": "error", "error": "Invalid DNA sequence. ...", "invalid_chars": [...], "warnings": [...]}`
 
 ---
 
@@ -221,7 +231,8 @@ Use submit_comprehensive_optimization with input_file "examples/data/sample_gene
   "common_enzyme_sets": {
     "type_iis": ["BsaI", "BsmBI", "BbsI", "AarI"],
     "common_6bp": ["EcoRI", "HindIII", "BamHI", "XhoI", "SacI", "SpeI"],
-    "cloning": ["BsaI", "BsmBI", "BbsI", "SpeI", "XbaI", "EcoRI"]
+    "cloning": ["BsaI", "BsmBI", "BbsI", "SpeI", "XbaI", "EcoRI"],
+    "all_default": ["BsaI", "BsmBI", "AarI", "BbsI", "BtgZI", "SapI", "EcoRI", "HindIII", "BamHI", "XhoI"]
   },
   "gc_content_ranges": {
     "manufacturing_safe": {"min": 0.3, "max": 0.7},

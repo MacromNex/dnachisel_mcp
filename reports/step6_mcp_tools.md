@@ -12,13 +12,13 @@
 
 Based on runtime analysis from Step 5, scripts were classified as follows:
 
-| Script | Runtime | API Type | Reasoning |
-|--------|---------|----------|-----------|
-| `restriction_site_removal.py` | ~8s | Sync | Fast operation, immediate results |
-| `gc_content_optimization.py` | ~12s | Sync | Relatively fast, acceptable wait time |
-| `codon_optimization.py` | ~45s | Submit | Approaching 1 minute, better as async |
-| `manufacturing_constraints.py` | ~15s | Sync | Moderate runtime, still acceptable |
-| `comprehensive_optimization.py` | ~65s | Submit | Long operation, definitely async |
+| Script | Runtime (demo) | API Type | Reasoning |
+|--------|---------------|----------|-----------|
+| `restriction_site_removal.py` | ~3-4s | Sync | Immediate results |
+| `gc_content_optimization.py` | ~4-5s | Sync | Immediate results |
+| `codon_optimization.py` | ~5s | Submit | Kept async so large inputs never block the caller |
+| `manufacturing_constraints.py` | ~4-5s | Sync | Immediate results |
+| `comprehensive_optimization.py` | ~3-4s | Submit | Kept async so large inputs never block the caller |
 
 ## Job Management Tools
 
@@ -35,7 +35,7 @@ Based on runtime analysis from Step 5, scripts were classified as follows:
 ### remove_restriction_sites
 - **Description**: Remove restriction enzyme sites from DNA sequences
 - **Source Script**: `scripts/restriction_site_removal.py`
-- **Estimated Runtime**: ~8 seconds
+- **Estimated Runtime**: seconds (short sequences)
 
 **Parameters:**
 | Name | Type | Required | Default | Description |
@@ -74,7 +74,7 @@ Use remove_restriction_sites with input_file "examples/data/sample_gene.fasta" a
 ### optimize_gc_content
 - **Description**: Optimize GC content in DNA sequences for manufacturing constraints
 - **Source Script**: `scripts/gc_content_optimization.py`
-- **Estimated Runtime**: ~12 seconds
+- **Estimated Runtime**: seconds (short sequences)
 
 **Parameters:**
 | Name | Type | Required | Default | Description |
@@ -95,7 +95,7 @@ Use optimize_gc_content with input_file "examples/data/high_gc_sequence.fasta", 
 ### apply_manufacturing_constraints
 - **Description**: Apply manufacturing constraints for DNA synthesis providers
 - **Source Script**: `scripts/manufacturing_constraints.py`
-- **Estimated Runtime**: ~15 seconds
+- **Estimated Runtime**: seconds (short sequences)
 
 **Parameters:**
 | Name | Type | Required | Default | Description |
@@ -111,12 +111,12 @@ Use apply_manufacturing_constraints with input_file "examples/data/sample_gene.f
 
 ---
 
-## Submit Tools (Long Operations > 10 min)
+## Submit Tools (Background Jobs)
 
 ### submit_codon_optimization
 - **Description**: Submit codon optimization for background processing
 - **Source Script**: `scripts/codon_optimization.py`
-- **Estimated Runtime**: >45 seconds
+- **Estimated Runtime**: background; grows with input size
 - **Supports Batch**: ❌ No (single input; use `submit_batch_*` for multiple files)
 
 **Parameters:**
@@ -138,7 +138,7 @@ Use submit_codon_optimization with input_file "examples/data/sample_gene.fasta" 
 ### submit_comprehensive_optimization
 - **Description**: Submit comprehensive DNA optimization for background processing
 - **Source Script**: `scripts/comprehensive_optimization.py`
-- **Estimated Runtime**: >65 seconds
+- **Estimated Runtime**: background; grows with input size
 - **Supports Batch**: ❌ No (single input; use `submit_batch_*` for multiple files)
 
 **Parameters:**
@@ -248,10 +248,10 @@ On failure: `{"status": "error", "error": "Invalid DNA sequence. ...", "invalid_
 ### Quick Analysis (Sync)
 ```
 1. Use remove_restriction_sites with input_file "examples/data/sample_gene.fasta"
-   → Returns optimized sequence immediately (~8s)
+   → Returns optimized sequence immediately (seconds)
 
 2. Use optimize_gc_content with the result sequence
-   → Returns GC-optimized sequence immediately (~12s)
+   → Returns GC-optimized sequence immediately (seconds)
 ```
 
 ### Long-Running Optimization (Submit API)
@@ -275,7 +275,7 @@ On failure: `{"status": "error", "error": "Invalid DNA sequence. ...", "invalid_
    → Ensure sequence is valid before optimization
 
 2. Quick fix: Use remove_restriction_sites for immediate site removal
-   → Get clean sequence in ~8s
+   → Get clean sequence in seconds
 
 3. Long optimization: Use submit_comprehensive_optimization for full optimization
    → Submit comprehensive job for codon + GC + manufacturing optimization
@@ -374,12 +374,14 @@ Test results:
 
 | Tool Type | Operation | Runtime | Memory Usage |
 |-----------|-----------|---------|--------------|
-| **Sync** | Restriction site removal | ~8s | Low |
-| **Sync** | GC content optimization | ~12s | Low |
-| **Sync** | Manufacturing constraints | ~15s | Low |
-| **Submit** | Codon optimization | 45-60s | Medium |
-| **Submit** | Comprehensive optimization | 60-90s | Medium |
-| **Batch** | Multiple files | Variable | Scales with files |
+| **Sync** | Restriction site removal | ~3-4s (demo) | Low |
+| **Sync** | GC content optimization | ~4-5s (demo) | Low |
+| **Sync** | Manufacturing constraints | ~4-5s (demo) | Low |
+| **Submit** | Codon optimization | ~5s (demo, background) | Medium |
+| **Submit** | Comprehensive optimization | ~3-4s (demo, background) | Medium |
+| **Batch** | Multiple files | scales with file count | Scales with files |
+
+Measured with the bundled demo sequences; runtime grows with sequence length.
 
 ---
 
@@ -400,11 +402,11 @@ Test results:
 
 | Script | Estimated Runtime | Chosen API | Batch Support | Implementation Status |
 |--------|------------------|------------|---------------|----------------------|
-| `restriction_site_removal.py` | ~8s | ✅ Sync | ✅ Yes | ✅ Complete |
-| `gc_content_optimization.py` | ~12s | ✅ Sync | ✅ Yes | ✅ Complete |
-| `codon_optimization.py` | ~45s | ✅ Submit | ⚡ Via multiple jobs | ✅ Complete |
-| `manufacturing_constraints.py` | ~15s | ✅ Sync | ✅ Yes | ✅ Complete |
-| `comprehensive_optimization.py` | ~65s | ✅ Submit | ⚡ Via multiple jobs | ✅ Complete |
+| `restriction_site_removal.py` | ~3-4s (demo) | ✅ Sync | ✅ Yes | ✅ Complete |
+| `gc_content_optimization.py` | ~4-5s (demo) | ✅ Sync | ✅ Yes | ✅ Complete |
+| `codon_optimization.py` | ~5s (demo) | ✅ Submit | ⚡ Via multiple jobs | ✅ Complete |
+| `manufacturing_constraints.py` | ~4-5s (demo) | ✅ Sync | ✅ Yes | ✅ Complete |
+| `comprehensive_optimization.py` | ~3-4s (demo) | ✅ Submit | ⚡ Via multiple jobs | ✅ Complete |
 
 ---
 

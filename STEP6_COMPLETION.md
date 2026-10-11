@@ -13,14 +13,14 @@ Successfully converted the DnaChisel scripts from Step 5 into a fully functional
 
 ### 2. API Design Implementation
 
-**Synchronous Tools** (immediate results < 20 seconds):
-- `remove_restriction_sites` (~8s)
-- `optimize_gc_content` (~12s)
-- `apply_manufacturing_constraints` (~15s)
+**Synchronous Tools** (immediate results; seconds on the demo inputs):
+- `remove_restriction_sites` (seconds)
+- `optimize_gc_content` (seconds)
+- `apply_manufacturing_constraints` (seconds)
 
 **Submit Tools** (background processing > 45 seconds):
-- `submit_codon_optimization` (~45s)
-- `submit_comprehensive_optimization` (~65s)
+- `submit_codon_optimization` (background job)
+- `submit_comprehensive_optimization` (background job)
 
 **Job Management Tools**:
 - `get_job_status` - Track job progress
@@ -70,7 +70,7 @@ submit_job() → pending → running → completed
 - [x] MCP server created at `src/server.py`
 - [x] Job manager implemented for async operations
 - [x] Sync tools created for fast operations (<20 second threshold)
-- [x] Submit tools created for long-running operations (>45 seconds)
+- [x] Submit tools created for background job execution
 - [x] Batch processing support for applicable tools
 - [x] Job management tools working (status, result, log, cancel, list)
 - [x] All tools have clear descriptions for LLM use

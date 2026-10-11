@@ -106,7 +106,7 @@ def remove_restriction_sites(
     """
     Remove restriction enzyme sites from DNA sequences.
 
-    Use this for fast restriction site removal (typically completes in ~8 seconds).
+    Use this for fast restriction site removal (seconds for short sequences).
 
     Args:
         input_file: Path to input FASTA file or DNA sequence string
@@ -144,7 +144,7 @@ def optimize_gc_content(
     """
     Optimize GC content in DNA sequences for manufacturing constraints.
 
-    Use this for GC content optimization (typically completes in ~12 seconds).
+    Use this for GC content optimization (seconds for short sequences).
 
     Args:
         input_file: Path to input FASTA file or DNA sequence string
@@ -184,7 +184,7 @@ def apply_manufacturing_constraints(
     """
     Apply manufacturing constraints for DNA synthesis providers.
 
-    Use this for manufacturing constraint optimization (typically completes in ~15 seconds).
+    Use this for manufacturing constraint optimization (seconds for short sequences).
 
     Args:
         input_file: Path to input FASTA file or DNA sequence string
@@ -225,7 +225,7 @@ def submit_codon_optimization(
     """
     Submit codon optimization for background processing.
 
-    This operation may take >45 seconds. Returns a job_id for tracking.
+    Runs in the background; runtime grows with sequence length. Returns a job_id for tracking.
 
     Args:
         input_file: Path to input FASTA file or DNA sequence string
@@ -266,7 +266,7 @@ def submit_comprehensive_optimization(
     """
     Submit comprehensive DNA optimization for background processing.
 
-    This operation may take >65 seconds. Returns a job_id for tracking.
+    Runs in the background; runtime grows with sequence length. Returns a job_id for tracking.
     Combines codon optimization, GC content targeting, and manufacturing constraints.
 
     Args:

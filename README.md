@@ -348,7 +348,7 @@ gemini
 
 ### Quick Operations (Sync API)
 
-These tools return results immediately (< 20 seconds):
+These tools return results immediately (they call the script in-process):
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
@@ -358,7 +358,8 @@ These tools return results immediately (< 20 seconds):
 
 ### Long-Running Tasks (Submit API)
 
-These tools return a job_id for tracking (> 45 seconds):
+These tools run in the background and return a job_id for tracking
+(runtime scales with the input; the bundled demo sequences finish in seconds):
 
 | Tool | Description | Parameters |
 |------|-------------|------------|
@@ -657,12 +658,18 @@ npx @modelcontextprotocol/inspector --cli ./env/bin/python src/server.py --metho
 
 | Tool Type | Operation | Runtime | Memory Usage |
 |-----------|-----------|---------|--------------|
-| **Sync** | Restriction site removal | ~8s | Low |
-| **Sync** | GC content optimization | ~12s | Low |
-| **Sync** | Manufacturing constraints | ~15s | Low |
-| **Submit** | Codon optimization | 45-60s | Medium |
-| **Submit** | Comprehensive optimization | 60-90s | Medium |
-| **Batch** | Multiple files | Variable | Scales with files |
+Measured on this host with the bundled demo inputs (720 bp CDS / 363 bp high-GC
+sequence) - treat as an order of magnitude, not a guarantee; runtime grows with
+sequence length and with the number of constraints.
+
+| Tool Type | Operation | Runtime (demo input) | Memory Usage |
+|-----------|-----------|----------------------|--------------|
+| **Sync** | Restriction site removal | ~3-4s | Low |
+| **Sync** | GC content optimization | ~4-5s | Low |
+| **Sync** | Manufacturing constraints | ~4-5s | Low |
+| **Submit** | Codon optimization | ~5s (demo) | Medium |
+| **Submit** | Comprehensive optimization | ~3-4s (demo) | Medium |
+| **Batch** | Multiple files | scales with file count | Scales with files |
 
 ---
 

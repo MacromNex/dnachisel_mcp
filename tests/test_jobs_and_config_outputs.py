@@ -1,0 +1,138 @@
+"""Concurrency and config-driven semantic checks.
+
+- many jobs submitted at once must all finish, with intact metadata and their
+  own artifacts (no cross-talk, no leaked bookkeeping)
+- parameters that come from a --config file must actually be ENFORCED in the
+  output (provider spec, GC window, enzyme count) rather than merely parsed
+"""
+
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from Bio import SeqIO
+from Bio.Restriction import RestrictionBatch
+from Bio.Seq import Seq
+from dnachisel.biotools import gc_content
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+SAMPLE = PROJECT_ROOT / "examples" / "data" / "sample_gene.fasta"
+HIGHGC = PROJECT_ROOT / "examples" / "data" / "high_gc_sequence.fasta"
+
+sys.path.insert(0, str(PROJECT_ROOT))
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from scripts import manufacturing_constraints as mfg  # noqa: E402
+
+
+def load(path):
+    return str(SeqIO.read(str(path), "fasta").seq).upper()
+
+
+def run_script(script, *args):
+    proc = subprocess.run(
+        [PY, str(PROJECT_ROOT / "scripts" / script), *args],
+        capture_output=True, text=True, cwd=str(PROJECT_ROOT), check=False,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def cut_positions(seq, enzymes):
+    found = RestrictionBatch(list(enzymes)).search(Seq(seq))
+    return {e: p for e, p in found.items() if p}
+
+
+def bad_windows(seq, lo, hi, window):
+    bad = []
+    for i in range(0, max(1, len(seq) - window + 1)):
+        w = seq[i:i + window]
+        if len(w) < window:
+            break
+        g = (w.count("G") + w.count("C")) / len(w)
+        if not lo <= g <= hi:
+            bad.append(i)
+    return bad
+
+
+def test_concurrent_jobs_all_complete_cleanly():
+    from jobs.manager import job_manager
+
+    n = 6
+    ids = []
+    for i in range(n):
+        if i % 2 == 0:
+            r = job_manager.submit_job(
+                script_path=str(PROJECT_ROOT / "scripts" / "restriction_site_removal.py"),
+                args={"input": str(SAMPLE), "enzyme_names": ["BsaI"]},
+                job_name=f"conc_r_{i}",
+            )
+        else:
+            r = job_manager.submit_job(
+                script_path=str(PROJECT_ROOT / "scripts" / "gc_content_optimization.py"),
+                args={"input": str(HIGHGC), "gc_min": 0.45, "gc_max": 0.55},
+                job_name=f"conc_g_{i}",
+            )
+        ids.append(r["job_id"])
+
+    deadline = time.time() + 300
+    while time.time() < deadline:
+        states = [job_manager.get_job_status(j) for j in ids]
+        if all(s.get("status") in ("completed", "failed", "cancelled") for s in states):
+            break
+        time.sleep(1)
+
+    states = [job_manager.get_job_status(j) for j in ids]
+    assert all(s.get("status") == "completed" for s in states), states
+
+    outputs = set()
+    for j in ids:
+        meta = json.loads((PROJECT_ROOT / "jobs" / j / "metadata.json").read_text())
+        assert meta["job_id"] == j and meta["completed_at"]
+        res = job_manager.get_job_result(j)
+        assert res.get("status") == "success" and res.get("result_available") is True
+        outputs.add(res["output_file"])
+    assert len(outputs) == n, "each job must have its own artifact"
+    assert not job_manager._running_jobs, "bookkeeping must not leak"
+
+
+def test_config_provider_is_enforced(tmp_path):
+    cfg = tmp_path / "cfg.json"
+    cfg.write_text(json.dumps({"default_provider": "twist", "default_sequence_length": 2000}))
+    out = tmp_path / "m.fasta"
+    code, log = run_script("manufacturing_constraints.py", "--config", str(cfg),
+                           "--input", str(SAMPLE), "--output", str(out))
+    assert code == 0, log
+    res = load(out)
+    spec = mfg.PROVIDER_CONSTRAINTS["twist"]
+    assert cut_positions(res, [s.replace("_site", "") for s in spec["restrictions"]]) == {}
+    lo, hi = spec["gc_global"]
+    assert lo - 1e-9 <= gc_content(res) <= hi + 1e-9
+    wlo, whi, win = spec["gc_window"]
+    assert bad_windows(res, wlo, whi, win) == []
+
+
+def test_config_gc_window_is_enforced(tmp_path):
+    cfg = tmp_path / "gc.json"
+    cfg.write_text(json.dumps({"gc_min": 0.45, "gc_max": 0.55,
+                               "window_size": 40, "window_gc_min": 0.4, "window_gc_max": 0.6}))
+    out = tmp_path / "g.fasta"
+    code, log = run_script("gc_content_optimization.py", "--config", str(cfg),
+                           "--input", str(HIGHGC), "--output", str(out))
+    assert code == 0, log
+    res = load(out)
+    assert 0.45 - 1e-9 <= gc_content(res) <= 0.55 + 1e-9
+    assert bad_windows(res, 0.4, 0.6, 40) == []
+
+
+def test_config_max_enzymes_is_enforced(tmp_path):
+    cfg = tmp_path / "r.json"
+    cfg.write_text(json.dumps({"max_enzymes": 3}))
+    out = tmp_path / "r.fasta"
+    code, log = run_script("restriction_site_removal.py", "--config", str(cfg),
+                           "--input", str(SAMPLE), "--output", str(out))
+    assert code == 0, log
+    assert re.search(r"Enzymes targeted: (\d+)", log).group(1) == "3"
+    assert cut_positions(load(out), ["BsaI", "BsmBI", "AarI"]) == {}

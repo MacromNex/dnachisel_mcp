@@ -21,10 +21,13 @@ if [ ! -d repo/DnaChisel ]; then
   git clone https://github.com/Edinburgh-Genome-Foundry/DnaChisel.git repo/DnaChisel
 fi
 
-# Install DnaChisel with the reports extras.
-# Do NOT use [reports,tests]: the 'tests' extra pulls genome_collector, whose
-# ez_setup sdist does not build on Python 3.12.
-./env/bin/pip install -e "repo/DnaChisel[reports]"
+# Install DnaChisel with all optional dependencies.
+# The 'tests' extra pulls genome_collector, whose ancient ez_setup needs
+# pkg_resources (removed in setuptools 81+), so pin setuptools and build it
+# without pip's build isolation before installing the extras.
+./env/bin/pip install "setuptools<81"
+./env/bin/pip install --no-build-isolation genome_collector==0.1.6
+./env/bin/pip install -e "repo/DnaChisel[reports,tests]"
 ./env/bin/pip install pytest pytest-cov geneblocks primer3-py
 
 # Install MCP dependencies

@@ -23,6 +23,20 @@ from dnachisel import (
 )
 
 
+def reverse_complement(sequence: str) -> str:
+    """Reverse complement of a DNA sequence."""
+    return sequence.translate(str.maketrans("ACGT", "TGCA"))[::-1]
+
+
+def coding_view(sequence: str, location) -> str:
+    """The strand the optimisation acts on for a given location."""
+    if not location:
+        return sequence
+    start, end, strand = location
+    region = sequence[start:end]
+    return reverse_complement(region) if strand == -1 else region
+
+
 def optimize_codons(sequence, species="e_coli", location=None, output_file=None):
     """
     Optimize codon usage for a specific host organism.
@@ -49,7 +63,8 @@ def optimize_codons(sequence, species="e_coli", location=None, output_file=None)
 
     # Translate initial sequence to check for stop codons
     try:
-        initial_protein = translate(sequence)
+        view = coding_view(sequence, location)
+        initial_protein = translate(view)
         print(f"Initial protein length: {len(initial_protein)} amino acids")
 
         # Check for internal stop codons
@@ -104,7 +119,7 @@ def optimize_codons(sequence, species="e_coli", location=None, output_file=None)
     # Verify protein sequence is maintained
     if initial_protein:
         try:
-            final_protein = translate(final_sequence)
+            final_protein = translate(coding_view(final_sequence, location))
             if initial_protein == final_protein:
                 print("✓ Protein sequence successfully maintained!")
             else:
@@ -228,9 +243,12 @@ def main():
 
         # Show codon changes
         print("\nExample of codon changes (first 5 codons):")
-        for i in range(0, min(15, len(sequence)), 3):
-            original_codon = sequence[i:i+3]
-            optimized_codon = optimized_sequence[i:i+3]
+        # Read the strand that was actually optimised (honours --strand).
+        original_view = coding_view(sequence, location)
+        optimized_view = coding_view(optimized_sequence, location)
+        for i in range(0, min(15, len(original_view)), 3):
+            original_codon = original_view[i:i+3]
+            optimized_codon = optimized_view[i:i+3]
             if len(original_codon) == 3 and len(optimized_codon) == 3:
                 aa = translate(original_codon) if len(original_codon) == 3 else "?"
                 change_marker = " -> " if original_codon != optimized_codon else " == "

@@ -148,3 +148,23 @@ def test_comprehensive_fails_when_a_spec_is_skipped(monkeypatch):
     )["statistics"]
     assert stats["skipped_specs"], "the skipped spec must be recorded"
     assert stats["optimization_successful"] is False
+
+
+def test_codon_optimization_handles_minus_strand(tmp_path):
+    """--strand -1 must validate/report on the strand actually optimised."""
+    from Bio.Seq import Seq
+
+    forward = load(SAMPLE)
+    molecule = str(Seq(forward).reverse_complement())  # its minus strand IS the CDS
+    inp = tmp_path / "rev.fasta"
+    inp.write_text(f">rev\n{molecule}\n")
+    out = tmp_path / "rev_out.fasta"
+    code, log = run_script("codon_optimization.py", "--input", str(inp), "--output", str(out),
+                           "--species", "e_coli", "--start", "0", "--end", str(len(molecule)),
+                           "--strand", "-1")
+    assert code == 0, log[-500:]
+    assert "Protein sequence maintained: True" in log
+    assert "Amino acid changes: 0" in log
+    minus_in = str(Seq(load(inp)).reverse_complement())
+    minus_out = str(Seq(load(out)).reverse_complement())
+    assert translate(minus_in) == translate(minus_out)

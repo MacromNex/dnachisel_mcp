@@ -108,3 +108,23 @@ def test_use_case_5_honours_gc_target(tmp_path):
         )
         assert translate(src) == translate(res)
         assert cut_positions(res, ["BsaI", "BsmBI", "AarI"]) == {}
+
+
+def test_use_case_3_handles_minus_strand(tmp_path):
+    """The example must not report a false 'protein changed' for --strand -1."""
+    from Bio.Seq import Seq
+
+    forward = load(SAMPLE)
+    molecule = str(Seq(forward).reverse_complement())
+    inp = tmp_path / "rev.fasta"
+    inp.write_text(f">rev\n{molecule}\n")
+    out = tmp_path / "uc3_rev.fasta"
+    code, log = run_use_case("use_case_3_codon_optimization.py", "--input", str(inp),
+                             "--output", str(out), "--species", "e_coli",
+                             "--start", "0", "--end", str(len(molecule)), "--strand", "-1")
+    assert code == 0, log[-500:]
+    assert "Protein sequence successfully maintained" in log
+    assert "Protein sequence changed" not in log
+    minus_in = str(Seq(load(inp)).reverse_complement())
+    minus_out = str(Seq(load(out)).reverse_complement())
+    assert translate(minus_in) == translate(minus_out)

@@ -167,6 +167,28 @@ def analyze_codon_changes(original: str, optimized: str) -> Dict[str, Any]:
 # ==============================================================================
 # Core Function (main logic extracted from use case)
 # ==============================================================================
+def _reverse_complement(sequence: str) -> str:
+    """Reverse complement of a DNA sequence."""
+    return sequence.translate(str.maketrans("ACGT", "TGCA"))[::-1]
+
+
+def _coding_view(sequence: str, location) -> str:
+    """The sequence the optimiser actually acts on for a given location.
+
+    No location -> the whole plus strand.  (start, end, strand) -> that region,
+    reverse-complemented when strand == -1.  Validation and reporting must use
+    the same view, otherwise a minus-strand optimisation is checked against the
+    (unrelated) plus strand.
+    """
+    if not location:
+        return sequence
+    start, end, strand = location
+    region = sequence[start:end]
+    if strand == -1:
+        region = _reverse_complement(region)
+    return region
+
+
 def _looks_like_dna(text: str) -> bool:
     """Return True if the string is a raw nucleotide sequence (any length).
 
@@ -256,8 +278,9 @@ def run_codon_optimization(
         sequence = reverse_translate(protein)
         input_source = f"generated_protein_{config['default_protein_length']}aa"
 
-    # Validate coding sequence
-    validation = validate_coding_sequence(sequence)
+    # Validate the sequence the optimisation will actually act on
+    initial_view = _coding_view(sequence, location)
+    validation = validate_coding_sequence(initial_view)
     if not validation["can_translate"]:
         raise ValueError(f"Input sequence cannot be properly translated: {validation['warnings']}")
 
@@ -295,7 +318,8 @@ def run_codon_optimization(
     constraint_violations = [c for c in final_constraint_evals if not c.passes]
 
     # Analyze optimization results
-    codon_analysis = analyze_codon_changes(sequence, final_sequence)
+    final_view = _coding_view(final_sequence, location)
+    codon_analysis = analyze_codon_changes(initial_view, final_view)
 
     # Verify protein sequence is maintained (if possible)
     protein_maintained = False
@@ -303,7 +327,7 @@ def run_codon_optimization(
     if validation["can_translate"]:
         try:
             initial_protein = validation["protein_sequence"]
-            final_protein = translate(final_sequence)
+            final_protein = translate(final_view)
             protein_maintained = initial_protein == final_protein
         except Exception as exc:
             # protein_maintained stays False (fail-closed), but say so.

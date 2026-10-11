@@ -151,7 +151,9 @@ python scripts/restriction_site_removal.py \
 **Parameters:**
 - `--input, -i`: Input FASTA file or DNA sequence string (required)
 - `--output, -o`: Output FASTA file path (default: auto-generated)
-- `--enzyme, -e`: Specific enzymes to avoid (optional, default: common 6bp enzymes)
+- `--enzyme, -e`: Specific enzymes to avoid (optional; default: the built-in set
+  of 10 enzymes in `DEFAULT_CONFIG` - Type IIS cutters plus common restriction
+  enzymes, including the 7 bp cutters AarI and SapI)
 
 #### GC Content Optimization
 

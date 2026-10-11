@@ -34,9 +34,13 @@ def remove_restriction_sites(sequence, enzyme_names=None, output_file=None):
     print("=" * 50)
 
     if enzyme_names is None:
-        # Use common 6bp enzymes by default (manufacturing constraint)
-        enzyme_names = [str(enzyme) for enzyme in AllEnzymes if hasattr(enzyme, 'size') and enzyme.size == 6][:10]  # Limit to first 10 for performance
-        print(f"Targeting {len(enzyme_names)} common 6bp restriction enzymes: {', '.join(enzyme_names[:5])}...")
+        # Default: the first ten 6 bp cutters (alphabetical). AllEnzymes is a
+        # set, so iterating it directly would pick a different ten every run.
+        enzyme_names = sorted(
+            str(enzyme) for enzyme in AllEnzymes
+            if hasattr(enzyme, 'size') and enzyme.size == 6
+        )[:10]  # deterministic, limited to 10 for performance
+        print(f"Targeting {len(enzyme_names)} 6 bp restriction enzymes (first ten alphabetically): {', '.join(enzyme_names[:5])}...")
     else:
         print(f"Targeting specific enzymes: {', '.join(enzyme_names)}")
 

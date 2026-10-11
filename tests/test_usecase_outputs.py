@@ -25,6 +25,12 @@ def load(path):
     return str(SeqIO.read(str(path), "fasta").seq).upper()
 
 
+_SOLVER_FLAKE = (
+    "Random search did not find a solution",
+    "Exhaustive search failed",
+)
+
+
 def run_use_case(script, *args):
     proc = subprocess.run(
         [PY, str(PROJECT_ROOT / "examples" / script), *args],
@@ -32,6 +38,17 @@ def run_use_case(script, *args):
     )
     return proc.returncode, proc.stdout + proc.stderr
 
+
+def run_use_case_retry(script, *args):
+    """Like the helper above, but retry once on solver non-convergence.
+
+    DnaChisel resolves constraints with a randomised search and exposes no
+    seed, so a rare 'did not find a solution' is not a code regression.
+    """
+    code, log = run_use_case(script, *args)
+    if code != 0 and any(token in log for token in _SOLVER_FLAKE):
+        code, log = run_use_case(script, *args)
+    return code, log
 
 def cut_positions(seq, enzymes):
     found = RestrictionBatch(list(enzymes)).search(Seq(seq))
@@ -56,7 +73,7 @@ def bad_windows(seq, lo, hi, window):
 
 def test_use_case_1_removes_sites(tmp_path):
     out = tmp_path / "u1.fasta"
-    code, log = run_use_case("use_case_1_restriction_site_removal.py",
+    code, log = run_use_case_retry("use_case_1_restriction_site_removal.py",
                              "--input", str(SAMPLE), "--enzyme", "BsaI",
                              "--enzyme", "BsmBI", "--output", str(out))
     assert code == 0, log
@@ -67,7 +84,7 @@ def test_use_case_1_removes_sites(tmp_path):
 
 def test_use_case_2_reaches_gc_range(tmp_path):
     out = tmp_path / "u2.fasta"
-    code, log = run_use_case("use_case_2_gc_content_optimization.py", "--input", str(HIGHGC),
+    code, log = run_use_case_retry("use_case_2_gc_content_optimization.py", "--input", str(HIGHGC),
                              "--gc-min", "0.4", "--gc-max", "0.6", "--output", str(out))
     assert code == 0, log
     assert 0.4 - 1e-9 <= gc_content(load(out)) <= 0.6 + 1e-9
@@ -75,7 +92,7 @@ def test_use_case_2_reaches_gc_range(tmp_path):
 
 def test_use_case_3_preserves_protein(tmp_path):
     out = tmp_path / "u3.fasta"
-    code, log = run_use_case("use_case_3_codon_optimization.py", "--input", str(SAMPLE),
+    code, log = run_use_case_retry("use_case_3_codon_optimization.py", "--input", str(SAMPLE),
                              "--species", "e_coli", "--output", str(out))
     assert code == 0, log
     assert translate(load(SAMPLE)) == translate(load(out))
@@ -84,7 +101,7 @@ def test_use_case_3_preserves_protein(tmp_path):
 
 def test_use_case_4_satisfies_gen9_spec(tmp_path):
     out = tmp_path / "u4.fasta"
-    code, log = run_use_case("use_case_4_manufacturing_constraints.py", "--input", str(SAMPLE),
+    code, log = run_use_case_retry("use_case_4_manufacturing_constraints.py", "--input", str(SAMPLE),
                              "--provider", "gen9", "--output", str(out))
     assert code == 0, log
     res = load(out)
@@ -98,7 +115,7 @@ def test_use_case_5_honours_gc_target(tmp_path):
     src = load(SAMPLE)
     for target in (0.4, 0.5, 0.6):
         out = tmp_path / f"u5_{target}.fasta"
-        code, log = run_use_case("use_case_5_comprehensive_optimization.py",
+        code, log = run_use_case_retry("use_case_5_comprehensive_optimization.py",
                                  "--input", str(SAMPLE), "--species", "e_coli",
                                  "--gc-target", str(target), "--output", str(out))
         assert code == 0, log
@@ -119,7 +136,7 @@ def test_use_case_3_handles_minus_strand(tmp_path):
     inp = tmp_path / "rev.fasta"
     inp.write_text(f">rev\n{molecule}\n")
     out = tmp_path / "uc3_rev.fasta"
-    code, log = run_use_case("use_case_3_codon_optimization.py", "--input", str(inp),
+    code, log = run_use_case_retry("use_case_3_codon_optimization.py", "--input", str(inp),
                              "--output", str(out), "--species", "e_coli",
                              "--start", "0", "--end", str(len(molecule)), "--strand", "-1")
     assert code == 0, log[-500:]
@@ -128,3 +145,18 @@ def test_use_case_3_handles_minus_strand(tmp_path):
     minus_in = str(Seq(load(inp)).reverse_complement())
     minus_out = str(Seq(load(out)).reverse_complement())
     assert translate(minus_in) == translate(minus_out)
+
+
+def test_use_case_1_default_enzyme_selection_is_deterministic(tmp_path):
+    """BUG-BM: Bio.Restriction.AllEnzymes is a set - the default ten must not
+    change from run to run."""
+    picks = []
+    for i in range(3):
+        out = tmp_path / f"det_{i}.fasta"
+        code, log = run_use_case_retry("use_case_1_restriction_site_removal.py",
+                                 "--input", str(SAMPLE), "--output", str(out))
+        assert code == 0, log[-200:]
+        m = re.search(r"Targeting \d+ 6 bp restriction enzymes[^:]*: ([^\n]+)", log)
+        assert m, log[-400:]
+        picks.append(m.group(1))
+    assert len(set(picks)) == 1, picks

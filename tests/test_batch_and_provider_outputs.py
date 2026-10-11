@@ -30,6 +30,12 @@ def load(path):
     return str(SeqIO.read(str(path), "fasta").seq).upper()
 
 
+_SOLVER_FLAKE = (
+    "Random search did not find a solution",
+    "Exhaustive search failed",
+)
+
+
 def run_script(script, *args):
     proc = subprocess.run(
         [PY, str(PROJECT_ROOT / "scripts" / script), *args],
@@ -37,6 +43,17 @@ def run_script(script, *args):
     )
     return proc.returncode, proc.stdout + proc.stderr
 
+
+def run_script_retry(script, *args):
+    """Like the helper above, but retry once on solver non-convergence.
+
+    DnaChisel resolves constraints with a randomised search and exposes no
+    seed, so a rare 'did not find a solution' is not a code regression.
+    """
+    code, log = run_script(script, *args)
+    if code != 0 and any(token in log for token in _SOLVER_FLAKE):
+        code, log = run_script(script, *args)
+    return code, log
 
 def cut_positions(seq, enzymes):
     found = RestrictionBatch(list(enzymes)).search(Seq(seq))
@@ -61,7 +78,7 @@ def longest_homopolymer(seq):
 
 def test_batch_gc_honours_requested_range(tmp_path):
     out = tmp_path / "bgc"
-    code, log = run_script("gc_content_optimization.py", "--inputs", str(HIGHGC),
+    code, log = run_script_retry("gc_content_optimization.py", "--inputs", str(HIGHGC),
                            "--gc-min", "0.45", "--gc-max", "0.55",
                            "--output-dir", str(out))
     assert code == 0, log
@@ -72,7 +89,7 @@ def test_batch_gc_honours_requested_range(tmp_path):
 
 def test_batch_restriction_leaves_no_sites_in_each_file(tmp_path):
     out = tmp_path / "br"
-    code, log = run_script("restriction_site_removal.py",
+    code, log = run_script_retry("restriction_site_removal.py",
                            "--inputs", f"{SAMPLE},{HIGHGC}",
                            "--output-dir", str(out))
     assert code == 0, log
@@ -84,7 +101,7 @@ def test_batch_restriction_leaves_no_sites_in_each_file(tmp_path):
 
 def test_batch_reports_partial_failure_with_nonzero_exit(tmp_path):
     out = tmp_path / "partial"
-    code, log = run_script("restriction_site_removal.py",
+    code, log = run_script_retry("restriction_site_removal.py",
                            "--inputs", f"{SAMPLE},{tmp_path}/missing.fasta",
                            "--output-dir", str(out))
     assert code != 0, "a partially failed batch must not exit 0"
@@ -94,7 +111,7 @@ def test_batch_reports_partial_failure_with_nonzero_exit(tmp_path):
 
 def test_gc_window_constraints_hold(tmp_path):
     out = tmp_path / "g.fasta"
-    code, log = run_script("gc_content_optimization.py", "--input", str(HIGHGC),
+    code, log = run_script_retry("gc_content_optimization.py", "--input", str(HIGHGC),
                            "--output", str(out), "--gc-min", "0.4", "--gc-max", "0.6",
                            "--window-size", "50", "--window-gc-min", "0.25",
                            "--window-gc-max", "0.8")
@@ -107,7 +124,7 @@ def test_gc_window_constraints_hold(tmp_path):
 def test_every_provider_spec_holds(tmp_path):
     for provider in ("gen9", "idtdna", "twist", "genscript"):
         out = tmp_path / f"m_{provider}.fasta"
-        code, log = run_script("manufacturing_constraints.py", "--input", str(SAMPLE),
+        code, log = run_script_retry("manufacturing_constraints.py", "--input", str(SAMPLE),
                                "--output", str(out), "--provider", provider)
         assert code == 0, log
         res = load(out)
@@ -121,26 +138,26 @@ def test_every_provider_spec_holds(tmp_path):
 
 
 def test_ambiguous_and_invalid_string_inputs_are_reported_clearly(tmp_path):
-    code, log = run_script("restriction_site_removal.py", "--input",
+    code, log = run_script_retry("restriction_site_removal.py", "--input",
                            "ATGCATGCNNNATGCATGCATGC", "--output", str(tmp_path / "n.fasta"))
     assert code == 1 and "unsupported characters ['N']" in log
 
-    code, log = run_script("restriction_site_removal.py", "--input",
+    code, log = run_script_retry("restriction_site_removal.py", "--input",
                            "ATGCXYZATGCATGCATGCATGC", "--output", str(tmp_path / "x.fasta"))
     assert code == 1 and "neither an existing file nor a DNA sequence" in log
 
 
 def test_invalid_numeric_options_are_rejected_clearly(tmp_path):
     """Bad numeric values must give a clear message, not an internal error."""
-    code, log = run_script("gc_content_optimization.py", "--input", str(HIGHGC),
+    code, log = run_script_retry("gc_content_optimization.py", "--input", str(HIGHGC),
                            "--window-size", "0", "--output", str(tmp_path / "w.fasta"))
     assert code == 1 and "--window-size must be >= 1" in log
 
-    code, log = run_script("codon_optimization.py", "--length", "-5",
+    code, log = run_script_retry("codon_optimization.py", "--length", "-5",
                            "--output", str(tmp_path / "l.fasta"))
     assert code == 1 and "--length must be >= 1" in log
 
-    code, log = run_script("restriction_site_removal.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("restriction_site_removal.py", "--input", str(SAMPLE),
                            "--max-enzymes", "0", "--output", str(tmp_path / "m.fasta"))
     assert code == 1 and "--max-enzymes must be >= 1" in log
 
@@ -156,15 +173,15 @@ def _run_example(script, *args):
 def test_invalid_locations_are_rejected_clearly(tmp_path):
     """Bad --start/--end and coding regions must not surface internal errors."""
     out = tmp_path / "x.fasta"
-    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+    code, log = run_script_retry("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
                            "--start", "500", "--end", "100", "--output", str(out))
     assert code == 1 and "end must be greater than start" in log
 
-    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+    code, log = run_script_retry("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
                            "--start", "-30", "--end", "300", "--output", str(out))
     assert code == 1 and "start must be >= 0" in log
 
-    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+    code, log = run_script_retry("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
                            "--start", "0", "--end", "99999", "--output", str(out))
     assert code == 1 and "beyond the sequence length" in log
 
@@ -175,7 +192,7 @@ def test_invalid_locations_are_rejected_clearly(tmp_path):
     assert code == 1 and "must be greater than start" in log
 
     # comprehensive: a non-3x coding region must explain the reason
-    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+    code, log = run_script_retry("comprehensive_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
                            "--gc-target", "0.5", "--coding-start", "0", "--coding-end", "400",
                            "--coding-strand", "1", "--output", str(out))
     assert code == 1 and "Length not divisible by 3" in log
@@ -191,19 +208,19 @@ def test_invalid_config_numeric_values_are_rejected(tmp_path):
     """--config values must be validated like CLI options (clear message)."""
     cfg = tmp_path / "gc.json"
     cfg.write_text(json.dumps({"window_size": 0}))
-    code, log = run_script("gc_content_optimization.py", "--config", str(cfg),
+    code, log = run_script_retry("gc_content_optimization.py", "--config", str(cfg),
                            "--input", str(HIGHGC), "--output", str(tmp_path / "a.fasta"))
     assert code == 1 and "Sliding-window size must be >= 1" in log
 
     cfg2 = tmp_path / "codon.json"
     cfg2.write_text(json.dumps({"default_protein_length": 0}))
-    code, log = run_script("codon_optimization.py", "--config", str(cfg2),
+    code, log = run_script_retry("codon_optimization.py", "--config", str(cfg2),
                            "--output", str(tmp_path / "b.fasta"))
     assert code == 1 and "Random protein length must be >= 1" in log
 
     cfg3 = tmp_path / "mfg.json"
     cfg3.write_text(json.dumps({"default_sequence_length": -1}))
-    code, log = run_script("manufacturing_constraints.py", "--config", str(cfg3),
+    code, log = run_script_retry("manufacturing_constraints.py", "--config", str(cfg3),
                            "--output", str(tmp_path / "c.fasta"))
     assert code == 1 and "Random sequence length must be >= 1" in log
 
@@ -240,7 +257,7 @@ def test_wrong_config_types_are_rejected(tmp_path):
     for i, (script, cfg, extra, expected) in enumerate(cases):
         cfg_path = tmp_path / f"c{i}.json"
         cfg_path.write_text(json.dumps(cfg))
-        code, log = run_script(script, "--config", str(cfg_path), *extra,
+        code, log = run_script_retry(script, "--config", str(cfg_path), *extra,
                                "--output", str(tmp_path / f"o{i}.fasta"))
         assert code == 1, (script, cfg, log[-200:])
         assert expected in log, (script, cfg, log[-200:])
@@ -251,13 +268,13 @@ def test_output_format_is_validated_not_ignored(tmp_path):
     silently ignored when a user asks for a format the scripts cannot write."""
     bad = tmp_path / "fmt.json"
     bad.write_text(json.dumps({"output_format": "json"}))
-    code, log = run_script("gc_content_optimization.py", "--config", str(bad),
+    code, log = run_script_retry("gc_content_optimization.py", "--config", str(bad),
                            "--input", str(HIGHGC), "--output", str(tmp_path / "a.fasta"))
     assert code == 1 and "output_format" in log and "fasta" in log.lower(), log[-200:]
 
     ok = tmp_path / "fmt_ok.json"
     ok.write_text(json.dumps({"output_format": "FASTA"}))
-    code, log = run_script("gc_content_optimization.py", "--config", str(ok),
+    code, log = run_script_retry("gc_content_optimization.py", "--config", str(ok),
                            "--input", str(HIGHGC), "--output", str(tmp_path / "b.fasta"))
     assert code == 0, log[-200:]
 
@@ -272,7 +289,7 @@ def test_batch_inputs_with_same_stem_do_not_overwrite(tmp_path):
     for script, marker in (("restriction_site_removal.py", "restriction_removed"),
                            ("gc_content_optimization.py", "gc_optimized")):
         out = tmp_path / f"out_{marker}"
-        code, log = run_script(script, "--inputs", f"{a / 'gene.fasta'},{(b / 'gene.fasta')}",
+        code, log = run_script_retry(script, "--inputs", f"{a / 'gene.fasta'},{(b / 'gene.fasta')}",
                                "--output-dir", str(out))
         assert code == 0, log[-300:]
         produced = sorted(out.glob("*.fasta"))

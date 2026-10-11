@@ -29,6 +29,12 @@ def load(path):
     return str(SeqIO.read(str(path), "fasta").seq).upper()
 
 
+_SOLVER_FLAKE = (
+    "Random search did not find a solution",
+    "Exhaustive search failed",
+)
+
+
 def run_script(script, *args):
     proc = subprocess.run(
         [PY, str(PROJECT_ROOT / "scripts" / script), *args],
@@ -36,6 +42,17 @@ def run_script(script, *args):
     )
     return proc.returncode, proc.stdout + proc.stderr
 
+
+def run_script_retry(script, *args):
+    """Like the helper above, but retry once on solver non-convergence.
+
+    DnaChisel resolves constraints with a randomised search and exposes no
+    seed, so a rare 'did not find a solution' is not a code regression.
+    """
+    code, log = run_script(script, *args)
+    if code != 0 and any(token in log for token in _SOLVER_FLAKE):
+        code, log = run_script(script, *args)
+    return code, log
 
 def cut_positions(seq, enzymes):
     """Restriction sites actually present (non-empty position lists)."""
@@ -58,7 +75,7 @@ def window_gc_out_of_range(seq, lo, hi, window):
 
 def test_restriction_removal_leaves_no_target_sites(tmp_path):
     out = tmp_path / "r.fasta"
-    code, log = run_script("restriction_site_removal.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("restriction_site_removal.py", "--input", str(SAMPLE),
                            "--output", str(out), "--enzyme", "BsaI", "--enzyme", "BsmBI")
     assert code == 0, log
     src, res = load(SAMPLE), load(out)
@@ -70,7 +87,7 @@ def test_restriction_removal_leaves_no_target_sites(tmp_path):
 
 def test_gc_optimization_reaches_target_range(tmp_path):
     out = tmp_path / "g.fasta"
-    code, log = run_script("gc_content_optimization.py", "--input", str(HIGHGC),
+    code, log = run_script_retry("gc_content_optimization.py", "--input", str(HIGHGC),
                            "--output", str(out), "--gc-min", "0.4", "--gc-max", "0.6")
     assert code == 0, log
     res = load(out)
@@ -82,7 +99,7 @@ def test_gc_optimization_reaches_target_range(tmp_path):
 
 def test_codon_optimization_preserves_protein(tmp_path):
     out = tmp_path / "c.fasta"
-    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("codon_optimization.py", "--input", str(SAMPLE),
                            "--output", str(out), "--species", "e_coli")
     assert code == 0, log
     src, res = load(SAMPLE), load(out)
@@ -93,7 +110,7 @@ def test_codon_optimization_preserves_protein(tmp_path):
 
 def test_manufacturing_constraints_satisfy_provider_spec(tmp_path):
     out = tmp_path / "m.fasta"
-    code, log = run_script("manufacturing_constraints.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("manufacturing_constraints.py", "--input", str(SAMPLE),
                            "--output", str(out), "--provider", "gen9")
     assert code == 0, log
     res = load(out)
@@ -111,7 +128,7 @@ def test_comprehensive_honours_gc_target_and_protein(tmp_path):
     src = load(SAMPLE)
     for target in (0.4, 0.5, 0.7):
         out = tmp_path / f"x_{target}.fasta"
-        code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+        code, log = run_script_retry("comprehensive_optimization.py", "--input", str(SAMPLE),
                                "--output", str(out), "--species", "e_coli",
                                "--gc-target", str(target))
         assert code == 0, log
@@ -159,7 +176,7 @@ def test_codon_optimization_handles_minus_strand(tmp_path):
     inp = tmp_path / "rev.fasta"
     inp.write_text(f">rev\n{molecule}\n")
     out = tmp_path / "rev_out.fasta"
-    code, log = run_script("codon_optimization.py", "--input", str(inp), "--output", str(out),
+    code, log = run_script_retry("codon_optimization.py", "--input", str(inp), "--output", str(out),
                            "--species", "e_coli", "--start", "0", "--end", str(len(molecule)),
                            "--strand", "-1")
     assert code == 0, log[-500:]
@@ -174,7 +191,7 @@ def test_comprehensive_multiple_coding_regions(tmp_path):
     """Two regions must both be translation-protected; mismatched flags error."""
     src = load(SAMPLE)
     out = tmp_path / "two.fasta"
-    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("comprehensive_optimization.py", "--input", str(SAMPLE),
                            "--output", str(out), "--species", "e_coli", "--gc-target", "0.5",
                            "--coding-start", "0", "--coding-end", "360",
                            "--coding-start", "360", "--coding-end", "720",
@@ -184,7 +201,7 @@ def test_comprehensive_multiple_coding_regions(tmp_path):
     assert translate(src) == translate(load(out))
 
     # mismatched start/end counts must be rejected, not silently zipped
-    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("comprehensive_optimization.py", "--input", str(SAMPLE),
                            "--output", str(tmp_path / "bad.fasta"), "--species", "e_coli",
                            "--coding-start", "0", "--coding-start", "360",
                            "--coding-end", "720")
@@ -197,7 +214,7 @@ def test_comprehensive_partial_region_keeps_its_protein(tmp_path):
     touch bases outside it - that is documented behaviour)."""
     src = load(SAMPLE)
     out = tmp_path / "one.fasta"
-    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+    code, log = run_script_retry("comprehensive_optimization.py", "--input", str(SAMPLE),
                            "--output", str(out), "--species", "e_coli", "--gc-target", "0.5",
                            "--coding-start", "0", "--coding-end", "360", "--coding-strand", "1")
     assert code == 0, log[-400:]

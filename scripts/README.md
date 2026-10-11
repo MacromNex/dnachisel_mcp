@@ -67,7 +67,8 @@ python scripts/manufacturing_constraints.py --list-providers
 **Purpose**: Remove restriction enzyme sites from DNA sequences while maintaining sequence functionality.
 
 **Key Features**:
-- Targets common 6bp restriction enzymes by default
+- Targets a built-in set of 10 enzymes by default (Type IIS cutters plus common
+  recognition sites; the list includes the 7 bp cutters AarI and SapI)
 - Supports custom enzyme selection
 - Configurable enzyme sets (manufacturing, cloning, Type IIS)
 - Reports optimization statistics

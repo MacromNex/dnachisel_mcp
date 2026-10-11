@@ -41,7 +41,7 @@ Based on runtime analysis from Step 5, scripts were classified as follows:
 | Name | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | input_file | str | Yes | - | FASTA file path or DNA sequence string |
-| enzyme_names | List[str] | No | common 6bp enzymes | Enzyme names to remove |
+| enzyme_names | List[str] | No | built-in set of 10 enzymes | Enzyme names to remove (Type IIS + common sites; includes the 7 bp cutters AarI/SapI) |
 | output_file | str | No | None | Output file path |
 
 **Example:**
@@ -168,7 +168,7 @@ Use submit_comprehensive_optimization with input_file "examples/data/sample_gene
 | Name | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | input_files | List[str] | Yes | - | List of FASTA file paths |
-| enzyme_names | List[str] | No | common 6bp | Enzymes to remove from all files |
+| enzyme_names | List[str] | No | built-in set of 10 enzymes | Enzymes to remove from all files |
 | output_dir | str | No | "results/batch_restriction" | Directory for outputs |
 | job_name | str | No | auto | Custom job name |
 

@@ -139,7 +139,9 @@ def remove_restriction_sites(
 
     Args:
         input_file: Path to input FASTA file or DNA sequence string
-        enzyme_names: List of enzyme names to remove (default: common 6bp enzymes)
+        enzyme_names: List of enzyme names to remove (default: a built-in set of
+            10 enzymes - Type IIS cutters plus common 6 bp sites such as EcoRI/
+            HindIII, and the 7 bp cutters AarI and SapI)
         output_file: Optional path to save output FASTA file
 
     Returns:

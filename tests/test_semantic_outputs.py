@@ -1,0 +1,150 @@
+"""Semantic output verification for the optimisation scripts.
+
+These tests do not trust exit codes or the scripts' own printed statistics:
+each one re-derives the promised property from the produced FASTA (and
+cross-checks the reported counts against an independent recomputation).
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from Bio import SeqIO
+from Bio.Restriction import RestrictionBatch
+from Bio.Seq import Seq
+from dnachisel import translate
+from dnachisel.biotools import gc_content
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+SAMPLE = PROJECT_ROOT / "examples" / "data" / "sample_gene.fasta"
+HIGHGC = PROJECT_ROOT / "examples" / "data" / "high_gc_sequence.fasta"
+
+sys.path.insert(0, str(PROJECT_ROOT))
+from scripts import manufacturing_constraints as mfg  # noqa: E402
+
+
+def load(path):
+    return str(SeqIO.read(str(path), "fasta").seq).upper()
+
+
+def run_script(script, *args):
+    proc = subprocess.run(
+        [PY, str(PROJECT_ROOT / "scripts" / script), *args],
+        capture_output=True, text=True, cwd=str(PROJECT_ROOT), check=False,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def cut_positions(seq, enzymes):
+    """Restriction sites actually present (non-empty position lists)."""
+    found = RestrictionBatch(list(enzymes)).search(Seq(seq))
+    return {e: pos for e, pos in found.items() if pos}
+
+
+def window_gc_out_of_range(seq, lo, hi, window):
+    seq = seq.upper()
+    bad = []
+    for i in range(0, max(1, len(seq) - window + 1)):
+        w = seq[i:i + window]
+        if len(w) < window:
+            break
+        g = (w.count("G") + w.count("C")) / len(w)
+        if not lo <= g <= hi:
+            bad.append((i, round(g, 3)))
+    return bad
+
+
+def test_restriction_removal_leaves_no_target_sites(tmp_path):
+    out = tmp_path / "r.fasta"
+    code, log = run_script("restriction_site_removal.py", "--input", str(SAMPLE),
+                           "--output", str(out), "--enzyme", "BsaI", "--enzyme", "BsmBI")
+    assert code == 0, log
+    src, res = load(SAMPLE), load(out)
+    assert cut_positions(res, ["BsaI", "BsmBI"]) == {}
+    assert len(src) == len(res)
+    reported = int(re.search(r"Nucleotide changes: (\d+)", log).group(1))
+    assert reported == sum(1 for a, b in zip(src, res) if a != b)
+
+
+def test_gc_optimization_reaches_target_range(tmp_path):
+    out = tmp_path / "g.fasta"
+    code, log = run_script("gc_content_optimization.py", "--input", str(HIGHGC),
+                           "--output", str(out), "--gc-min", "0.4", "--gc-max", "0.6")
+    assert code == 0, log
+    res = load(out)
+    final_gc = gc_content(res)
+    assert 0.4 - 1e-9 <= final_gc <= 0.6 + 1e-9
+    reported = float(re.search(r"Final GC content: ([\d.]+)%", log).group(1)) / 100
+    assert abs(reported - final_gc) < 0.001
+
+
+def test_codon_optimization_preserves_protein(tmp_path):
+    out = tmp_path / "c.fasta"
+    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE),
+                           "--output", str(out), "--species", "e_coli")
+    assert code == 0, log
+    src, res = load(SAMPLE), load(out)
+    assert translate(src) == translate(res)
+    assert translate(res)[:-1].count("*") == 0
+    assert re.search(r"Amino acid changes: (\d+)", log).group(1) == "0"
+
+
+def test_manufacturing_constraints_satisfy_provider_spec(tmp_path):
+    out = tmp_path / "m.fasta"
+    code, log = run_script("manufacturing_constraints.py", "--input", str(SAMPLE),
+                           "--output", str(out), "--provider", "gen9")
+    assert code == 0, log
+    res = load(out)
+    spec = mfg.PROVIDER_CONSTRAINTS["gen9"]
+    assert cut_positions(res, [s.replace("_site", "") for s in spec["restrictions"]]) == {}
+    lo, hi = spec["gc_global"]
+    assert lo - 1e-9 <= gc_content(res) <= hi + 1e-9
+    longest = max((len(m.group(0)) for m in re.finditer(r"(A+|T+|G+|C+)", res)), default=0)
+    assert all(longest <= limit for limit in spec["homopolymers"].values())
+    wlo, whi, win = spec["gc_window"]
+    assert window_gc_out_of_range(res, wlo, whi, win) == []
+
+
+def test_comprehensive_honours_gc_target_and_protein(tmp_path):
+    src = load(SAMPLE)
+    for target in (0.4, 0.5, 0.7):
+        out = tmp_path / f"x_{target}.fasta"
+        code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+                               "--output", str(out), "--species", "e_coli",
+                               "--gc-target", str(target))
+        assert code == 0, log
+        res = load(out)
+        assert abs(gc_content(res) - target) <= 0.05, f"target={target} gc={gc_content(res)}"
+        assert translate(src) == translate(res)
+
+
+def test_comprehensive_reports_no_skipped_specs_on_happy_path():
+    from scripts.comprehensive_optimization import run_comprehensive_optimization
+
+    result = run_comprehensive_optimization(str(SAMPLE), species="e_coli", gc_target=0.5)
+    stats = result["statistics"]
+    assert stats["skipped_specs"] == []
+    assert stats["optimization_successful"] is True
+
+
+def test_comprehensive_fails_when_a_spec_is_skipped(monkeypatch):
+    """BUG-AW: a silently dropped constraint must not look like success."""
+    import scripts.comprehensive_optimization as co
+
+    original = co.AvoidPattern
+    calls = {"n": 0}
+
+    def flaky(arg):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("injected spec failure")
+        return original(arg)
+
+    monkeypatch.setattr(co, "AvoidPattern", flaky)
+    stats = co.run_comprehensive_optimization(
+        str(SAMPLE), species="e_coli", gc_target=0.5
+    )["statistics"]
+    assert stats["skipped_specs"], "the skipped spec must be recorded"
+    assert stats["optimization_successful"] is False

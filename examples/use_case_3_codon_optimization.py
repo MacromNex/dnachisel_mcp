@@ -50,6 +50,18 @@ def optimize_codons(sequence, species="e_coli", location=None, output_file=None)
     Returns:
         str: Codon-optimized sequence
     """
+    if location:
+        _start, _end, _strand = location
+        if _start < 0:
+            print(f"Error: start ({_start}) must be >= 0")
+            sys.exit(1)
+        if _end <= _start:
+            print(f"Error: end ({_end}) must be greater than start ({_start})")
+            sys.exit(1)
+        if _end > len(sequence):
+            print(f"Error: End position ({_end}) is beyond sequence length ({len(sequence)})")
+            sys.exit(1)
+
     print("=" * 50)
     print("DNA CHISEL: Codon Optimization")
     print("=" * 50)

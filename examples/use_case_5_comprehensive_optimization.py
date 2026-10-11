@@ -55,6 +55,20 @@ def comprehensive_optimization(sequence, species="e_coli", coding_regions=None,
     print(f"Initial GC content: {initial_gc:.1%}")
 
     if coding_regions:
+        # Fail fast with a clear message instead of an internal DnaChisel error.
+        for start, end, strand in coding_regions:
+            if start < 0:
+                print(f"Error: region start ({start}) must be >= 0")
+                sys.exit(1)
+            if end <= start:
+                print(f"Error: region end ({end}) must be greater than its start ({start})")
+                sys.exit(1)
+            if end > len(sequence):
+                print(f"Error: region end ({end}) is beyond the sequence length ({len(sequence)})")
+                sys.exit(1)
+            if (end - start) % 3 != 0:
+                print(f"Error: region {start}-{end} length ({end - start}) must be a multiple of 3")
+                sys.exit(1)
         print(f"Coding regions to optimize: {len(coding_regions)}")
         for i, (start, end, strand) in enumerate(coding_regions):
             print(f"  Region {i+1}: {start}-{end} (strand {strand})")

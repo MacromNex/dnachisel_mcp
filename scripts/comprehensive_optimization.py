@@ -272,7 +272,11 @@ def run_comprehensive_optimization(
 
     if not region_validation["valid_regions"]:
         if region_validation["invalid_regions"]:
-            raise ValueError("No valid coding regions found")
+            reasons = "; ".join(
+                f"{r['start']}-{r['end']}({r['strand']}): {', '.join(r.get('warnings', [])) or 'invalid'}"
+                for r in region_validation["invalid_regions"]
+            )
+            raise ValueError(f"No valid coding regions found - {reasons}")
         else:
             print("Warning: No coding regions specified - will optimize for manufacturing only")
 

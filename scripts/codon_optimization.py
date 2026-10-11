@@ -278,6 +278,18 @@ def run_codon_optimization(
         sequence = reverse_translate(protein)
         input_source = f"generated_protein_{config['default_protein_length']}aa"
 
+    # Validate an explicit location before building the problem
+    if location:
+        _start, _end, _strand = location
+        if _start < 0:
+            raise ValueError(f"Invalid location {location}: start must be >= 0")
+        if _end <= _start:
+            raise ValueError(f"Invalid location {location}: end must be greater than start")
+        if _end > len(sequence):
+            raise ValueError(
+                f"Invalid location {location}: end ({_end}) is beyond the sequence length ({len(sequence)})"
+            )
+
     # Validate the sequence the optimisation will actually act on
     initial_view = _coding_view(sequence, location)
     validation = validate_coding_sequence(initial_view)

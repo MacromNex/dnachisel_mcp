@@ -141,3 +141,45 @@ def test_invalid_numeric_options_are_rejected_clearly(tmp_path):
     code, log = run_script("restriction_site_removal.py", "--input", str(SAMPLE),
                            "--max-enzymes", "0", "--output", str(tmp_path / "m.fasta"))
     assert code == 1 and "--max-enzymes must be >= 1" in log
+
+
+def _run_example(script, *args):
+    proc = subprocess.run(
+        [PY, str(PROJECT_ROOT / "examples" / script), *args],
+        capture_output=True, text=True, cwd=str(PROJECT_ROOT), check=False,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+def test_invalid_locations_are_rejected_clearly(tmp_path):
+    """Bad --start/--end and coding regions must not surface internal errors."""
+    out = tmp_path / "x.fasta"
+    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+                           "--start", "500", "--end", "100", "--output", str(out))
+    assert code == 1 and "end must be greater than start" in log
+
+    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+                           "--start", "-30", "--end", "300", "--output", str(out))
+    assert code == 1 and "start must be >= 0" in log
+
+    code, log = run_script("codon_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+                           "--start", "0", "--end", "99999", "--output", str(out))
+    assert code == 1 and "beyond the sequence length" in log
+
+    # the example script must reject the same cases
+    code, log = _run_example("use_case_3_codon_optimization.py", "--input", str(SAMPLE),
+                             "--species", "e_coli", "--start", "500", "--end", "100",
+                             "--output", str(out))
+    assert code == 1 and "must be greater than start" in log
+
+    # comprehensive: a non-3x coding region must explain the reason
+    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE), "--species", "e_coli",
+                           "--gc-target", "0.5", "--coding-start", "0", "--coding-end", "400",
+                           "--coding-strand", "1", "--output", str(out))
+    assert code == 1 and "Length not divisible by 3" in log
+
+    code, log = _run_example("use_case_5_comprehensive_optimization.py", "--input", str(SAMPLE),
+                             "--species", "e_coli", "--gc-target", "0.5",
+                             "--coding-start", "0", "--coding-end", "99999", "--coding-strand", "1",
+                             "--output", str(out))
+    assert code == 1 and "beyond the sequence length" in log

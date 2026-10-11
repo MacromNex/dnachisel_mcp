@@ -97,6 +97,19 @@ def analyze_gc_windows(sequence: str, window_size: int = 50) -> Dict[str, float]
 # ==============================================================================
 # Core Function (main logic extracted from use case)
 # ==============================================================================
+def _looks_like_dna(text: str) -> bool:
+    """Return True if the string is a raw nucleotide sequence (any length).
+
+    Used so short sequences (<= 10 nt) are not mistaken for file paths.
+    """
+    cleaned = "".join(str(text).split()).upper()
+    if not cleaned:
+        return False
+    if "/" in str(text) or "\\" in str(text):
+        return False
+    return set(cleaned) <= set("ATCGUNRYSWKMBDHV")
+
+
 def run_gc_content_optimization(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
@@ -160,8 +173,7 @@ def run_gc_content_optimization(
     if input_path and input_path.exists():
         sequence = load_fasta(input_path)
         input_source = str(input_path)
-    elif isinstance(input_file, str) and len(input_file) > 10 and not input_file.endswith(('.fasta', '.fa', '.txt')):
-        # Assume it's a DNA sequence string
+    elif isinstance(input_file, str) and _looks_like_dna(input_file):
         sequence = input_file.upper().replace(' ', '').replace('\n', '')
         input_source = "direct_sequence"
     else:

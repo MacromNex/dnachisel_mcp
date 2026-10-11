@@ -684,7 +684,9 @@ sequence length and with the number of constraints.
 
 ## License
 
-Based on [DnaChisel](https://github.com/Edinburgh-Genome-Foundry/DnaChisel) by Edinburgh Genome Foundry
+Based on [DnaChisel](https://github.com/Edinburgh-Genome-Foundry/DnaChisel) by
+Edinburgh Genome Foundry. DnaChisel is MIT-licensed; its notice is reproduced
+verbatim in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Credits
 

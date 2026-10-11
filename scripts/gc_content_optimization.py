@@ -110,6 +110,14 @@ def _looks_like_dna(text: str) -> bool:
     return set(cleaned) <= set("ATCGUNRYSWKMBDHV")
 
 
+def _batch_output_name(input_file, used, suffix):
+    """Unique output file name for a batch input (adds _2, _3 on collisions)."""
+    stem = Path(input_file).stem
+    count = used.get(stem, 0)
+    used[stem] = count + 1
+    return f"{stem}{suffix}" if count == 0 else f"{stem}_{count + 1}{suffix}"
+
+
 def run_gc_content_optimization(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
@@ -350,11 +358,15 @@ def main():
         files = [f.strip() for f in args.inputs.split(',') if f.strip()]
         out_dir = Path(args.output_dir) if args.output_dir else Path('results') / 'batch_gc'
         failures = []
+        # Disambiguate output names: two inputs may share a stem (e.g.
+        # a/gene.fasta and b/gene.fasta) and must not overwrite each other.
+        _used_names = {}
+
         for f in files:
             try:
                 res = run_gc_content_optimization(
                     input_file=f,
-                    output_file=out_dir / f"{Path(f).stem}_gc_optimized.fasta",
+                    output_file=out_dir / _batch_output_name(f, _used_names, "_gc_optimized.fasta"),
                     config=config,
                     gc_min=args.gc_min,
                     gc_max=args.gc_max,

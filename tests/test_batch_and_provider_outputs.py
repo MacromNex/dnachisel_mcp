@@ -260,3 +260,21 @@ def test_output_format_is_validated_not_ignored(tmp_path):
     code, log = run_script("gc_content_optimization.py", "--config", str(ok),
                            "--input", str(HIGHGC), "--output", str(tmp_path / "b.fasta"))
     assert code == 0, log[-200:]
+
+
+def test_batch_inputs_with_same_stem_do_not_overwrite(tmp_path):
+    """BUG-BK: a/gene.fasta and b/gene.fasta must both be produced."""
+    a = tmp_path / "a"; b = tmp_path / "b"
+    a.mkdir(); b.mkdir()
+    (a / "gene.fasta").write_text(SAMPLE.read_text())
+    (b / "gene.fasta").write_text(HIGHGC.read_text())
+
+    for script, marker in (("restriction_site_removal.py", "restriction_removed"),
+                           ("gc_content_optimization.py", "gc_optimized")):
+        out = tmp_path / f"out_{marker}"
+        code, log = run_script(script, "--inputs", f"{a / 'gene.fasta'},{(b / 'gene.fasta')}",
+                               "--output-dir", str(out))
+        assert code == 0, log[-300:]
+        produced = sorted(out.glob("*.fasta"))
+        assert len(produced) == 2, (script, [p.name for p in produced])
+        assert len({p.read_text() for p in produced}) == 2, "outputs must not overwrite each other"

@@ -216,9 +216,17 @@ python scripts/comprehensive_optimization.py \
 ### Option 1: Using fastmcp (Recommended)
 
 ```bash
-# Install MCP server for Claude Code
-fastmcp install src/server.py --name DnaChisel
+# FastMCP 4.x: install into a client (claude-code, claude-desktop, cursor, goose)
+fastmcp install claude-code src/server.py --name DnaChisel \
+  --with loguru --with-editable repo/DnaChisel
+
+# ...or just print a reusable MCP config JSON
+fastmcp install mcp-json src/server.py --name DnaChisel \
+  --with loguru --with-editable repo/DnaChisel
 ```
+
+> FastMCP 4 renamed this command: `fastmcp install <server.py>` (FastMCP < 4)
+> is now `fastmcp install <client> <server.py>`.
 
 ### Option 2: Manual Installation for Claude Code
 
@@ -611,11 +619,14 @@ python tests/test_mcp.py
 ### Starting Dev Server
 
 ```bash
-# Run MCP server in dev mode
-fastmcp dev src/server.py
+# Run the server with the MCP Inspector UI (FastMCP 4.x)
+fastmcp dev inspector src/server.py
 
-# Test with MCP inspector
-npx @anthropic/mcp-inspector src/server.py
+# Inspect the server headlessly (server info + tool count)
+fastmcp inspect src/server.py
+
+# Or drive the MCP Inspector without a browser
+npx @modelcontextprotocol/inspector --cli ./env/bin/python src/server.py --method tools/list
 ```
 
 ### Performance Summary

@@ -50,8 +50,10 @@ python scripts/comprehensive_optimization.py --species e_coli --gc-target 0.5 --
 ### Using Configuration Files
 
 ```bash
-# With custom config
-python scripts/restriction_site_removal.py --input FILE --output FILE --config configs/custom_enzymes.json
+# With one of the shipped configs (see ../configs/README.md)
+python scripts/restriction_site_removal.py \
+    --input examples/data/sample_gene.fasta --output results/no_sites.fasta \
+    --config configs/restriction_site_removal_config.json
 
 # List available options
 python scripts/codon_optimization.py --list-species

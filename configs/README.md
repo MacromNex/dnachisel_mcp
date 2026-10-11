@@ -23,10 +23,13 @@ python scripts/restriction_site_removal.py --config configs/restriction_site_rem
 
 ### Custom Configuration
 ```bash
-# Copy and modify existing config
+# Copy and modify an existing config.
+# NOTE: the copy lands inside the tracked configs/ directory - delete it
+# afterwards or add it to .gitignore if you do not want to commit it.
 cp configs/restriction_site_removal_config.json configs/my_custom_config.json
-# Edit my_custom_config.json
-python scripts/restriction_site_removal.py --config configs/my_custom_config.json --input INPUT
+python scripts/restriction_site_removal.py \
+    --config configs/my_custom_config.json \
+    --input examples/data/sample_gene.fasta --output results/my_output.fasta
 ```
 
 ## Configuration File Details
@@ -253,6 +256,7 @@ python scripts/gc_content_optimization.py \
 
 ### 1. Copy Existing Config
 ```bash
+# (untracked copy - see the note above)
 cp configs/restriction_site_removal_config.json configs/my_restriction_config.json
 ```
 
@@ -311,11 +315,12 @@ Parameters are applied in this order (highest to lowest priority):
 
 **Example**:
 ```bash
-# GC target will be 0.45 (command line overrides config)
+# gc_min from the config is 0.4, but the CLI flag wins -> 0.45.
+# (A '#' comment may not follow a trailing '\' - it would break the continuation.)
 python scripts/gc_content_optimization.py \
-    --config configs/gc_config.json \  # has gc_min: 0.4
-    --gc-min 0.45 \                    # command line override
-    --input INPUT --output OUTPUT
+    --config configs/gc_content_optimization_config.json \
+    --gc-min 0.45 \
+    --input examples/data/high_gc_sequence.fasta --output results/gc_optimized.fasta
 ```
 
 ## Environment Variables
@@ -331,7 +336,7 @@ variables. Pass options as CLI flags or via `--config` instead.
 python scripts/gc_content_optimization.py \
     --config configs/gc_content_optimization_config.json \
     --gc-min 0.4 --gc-max 0.6 \
-    --input INPUT --output OUTPUT
+    --input examples/data/high_gc_sequence.fasta --output results/gc_optimized.fasta
 ```
 
 ### 2. Version Your Configurations

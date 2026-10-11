@@ -440,8 +440,12 @@ def validate_dna_sequence(sequence: str) -> dict:
         from scripts.lib.utils import validate_dna_sequence as validate_seq
         from scripts.lib.analysis import calculate_sequence_statistics
 
+        # Normalise like the optimisation tools do (they strip whitespace), so a
+        # multi-line / space-separated sequence is not reported as invalid.
+        cleaned = "".join(sequence.split()).upper()
+
         # Validate sequence. validate_dna_sequence returns a dict, not a bool.
-        validation = validate_seq(sequence, allow_ambiguous=False)
+        validation = validate_seq(cleaned, allow_ambiguous=False)
 
         if not validation.get("is_valid", False):
             return {
@@ -452,13 +456,13 @@ def validate_dna_sequence(sequence: str) -> dict:
             }
 
         # Calculate statistics (coerce numpy scalars to plain floats for transport)
-        stats = calculate_sequence_statistics(sequence, sequence)
+        stats = calculate_sequence_statistics(cleaned, cleaned)
         stats = {k: float(v) if isinstance(v, float) else v for k, v in stats.items()}
 
         return {
             "status": "success",
             "valid": True,
-            "sequence_length": len(sequence),
+            "sequence_length": len(cleaned),
             **stats
         }
 

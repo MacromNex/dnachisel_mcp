@@ -58,14 +58,21 @@ def test_sync_tool_payloads_survive_the_protocol():
                          {"input_file": str(HIGHGC), "gc_min": 0.4, "gc_max": 0.6})
         bad = await _call(session, "validate_dna_sequence", {"sequence": "ATGCXYZ"})
         good = await _call(session, "validate_dna_sequence", {"sequence": "ATGCGTACGTAGCTAGCTAG"})
-        return gc, bad, good
+        # BUG-BU: a multi-line / space-separated sequence must validate like the
+        # optimisation tools treat it (they strip whitespace).
+        multiline = await _call(session, "validate_dna_sequence",
+                                {"sequence": "ATGAAGACCGGTCTCAATGGC\nTAGCTGAATTCAAGCTTGGATCC"})
+        spaced = await _call(session, "validate_dna_sequence", {"sequence": "ATGC GTAC GTAG"})
+        return gc, bad, good, multiline, spaced
 
-    gc, bad, good = asyncio.run(_with_session(run))
+    gc, bad, good, multiline, spaced = asyncio.run(_with_session(run))
     assert gc["status"] == "success"
     assert isinstance(gc["statistics"]["final_gc"], (int, float))
     assert 0.4 <= gc["statistics"]["final_gc"] <= 0.6
     assert bad["status"] == "error"
     assert good["status"] == "success" and good["valid"] is True
+    assert multiline["status"] == "success" and multiline["sequence_length"] == 44
+    assert spaced["status"] == "success" and spaced["sequence_length"] == 12
 
 
 def test_job_lifecycle_over_stdio():

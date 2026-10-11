@@ -43,11 +43,13 @@ def load_fasta(file_path: Path) -> str:
 
             return sequence.upper()
 
+    except ValueError:
+        raise
     except Exception as e:
         raise FileNotFoundError(f"Could not load sequence from {file_path}: {e}")
 
 
-def save_fasta(sequence: str, file_path: Path, header: str = "optimized_sequence") -> None:
+def save_fasta(sequence: str, file_path: Union[str, Path], header: str = "optimized_sequence") -> None:
     """
     Save DNA sequence to FASTA file.
 
@@ -58,6 +60,7 @@ def save_fasta(sequence: str, file_path: Path, header: str = "optimized_sequence
         file_path: Output file path
         header: FASTA header (without >)
     """
+    file_path = Path(file_path)
     file_path.parent.mkdir(parents=True, exist_ok=True)
     with open(file_path, 'w') as f:
         f.write(f">{header}\n")

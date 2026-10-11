@@ -154,8 +154,13 @@ def analyze_codon_changes(original: str, optimized: str) -> Dict[str, Any]:
                     "nucleotide_changes": codon_nt_changes,
                     "silent": orig_aa == opt_aa
                 })
-            except:
-                pass
+            except Exception as exc:
+                analysis.setdefault("skipped_codons", []).append(
+                    {"position": i // 3, "codon": orig_codon, "error": str(exc)}
+                )
+
+    if analysis.get("skipped_codons"):
+        print(f"Warning: {len(analysis['skipped_codons'])} codon(s) could not be analysed")
 
     return analysis
 
@@ -287,8 +292,9 @@ def run_codon_optimization(
             initial_protein = validation["protein_sequence"]
             final_protein = translate(final_sequence)
             protein_maintained = initial_protein == final_protein
-        except:
-            pass
+        except Exception as exc:
+            # protein_maintained stays False (fail-closed), but say so.
+            print(f"Warning: could not verify protein preservation: {exc}")
 
     statistics = {
         "sequence_length": len(sequence),

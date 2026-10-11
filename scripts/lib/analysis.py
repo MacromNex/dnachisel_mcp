@@ -92,8 +92,13 @@ def analyze_codon_changes(original: str, optimized: str) -> Dict[str, Any]:
                     "nucleotide_changes": codon_nt_changes,
                     "silent": orig_aa == opt_aa
                 })
-            except:
-                pass
+            except Exception as exc:
+                analysis.setdefault("skipped_codons", []).append(
+                    {"position": i // 3, "codon": orig_codon, "error": str(exc)}
+                )
+
+    if analysis.get("skipped_codons"):
+        print(f"Warning: {len(analysis['skipped_codons'])} codon(s) could not be analysed")
 
     return analysis
 

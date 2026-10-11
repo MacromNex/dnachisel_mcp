@@ -272,34 +272,42 @@ def run_comprehensive_optimization(
     constraints = []
 
     # 1. Manufacturing constraints
+    # Anything that could not be turned into a constraint/objective is
+    # recorded here: silently dropping one would let the tool report
+    # 'Optimization successful: True' while not enforcing it.
+    skipped_specs = []
     manufacturing_constraints = []
 
     # Restriction sites
     for site in MANUFACTURING_CONSTRAINTS["restriction_sites"]:
         try:
             manufacturing_constraints.append(AvoidPattern(site))
-        except:
-            pass
+        except Exception as exc:
+            skipped_specs.append({"kind": "restriction_site", "spec": site, "error": str(exc)})
+            print(f"Warning: could not add restriction-site constraint {site}: {exc}")
 
     # Homopolymers
     for nucleotide, max_length in MANUFACTURING_CONSTRAINTS["homopolymers"].items():
         try:
             manufacturing_constraints.append(AvoidPattern(HomopolymerPattern(nucleotide, max_length)))
-        except:
-            pass
+        except Exception as exc:
+            skipped_specs.append({"kind": "homopolymer", "spec": f"{nucleotide}>{max_length}", "error": str(exc)})
+            print(f"Warning: could not add homopolymer constraint {nucleotide}>{max_length}: {exc}")
 
     # GC content
     gc_min, gc_max = MANUFACTURING_CONSTRAINTS["gc_global"]
     try:
         manufacturing_constraints.append(EnforceGCContent(gc_min, gc_max))
-    except:
-        pass
+    except Exception as exc:
+        skipped_specs.append({"kind": "gc_global", "spec": f"{gc_min}-{gc_max}", "error": str(exc)})
+        print(f"Warning: could not add global GC constraint: {exc}")
 
     gc_win_min, gc_win_max, window_size = MANUFACTURING_CONSTRAINTS["gc_window"]
     try:
         manufacturing_constraints.append(EnforceGCContent(gc_win_min, gc_win_max, window=window_size))
-    except:
-        pass
+    except Exception as exc:
+        skipped_specs.append({"kind": "gc_window", "spec": f"{gc_win_min}-{gc_win_max}@{window_size}", "error": str(exc)})
+        print(f"Warning: could not add window GC constraint: {exc}")
 
     constraints.extend(manufacturing_constraints)
 
@@ -309,8 +317,9 @@ def run_comprehensive_optimization(
         location = (region_info["start"], region_info["end"], region_info["strand"])
         try:
             translation_constraints.append(EnforceTranslation(location=location))
-        except:
-            pass
+        except Exception as exc:
+            skipped_specs.append({"kind": "translation", "spec": str(location), "error": str(exc)})
+            print(f"Warning: could not add translation constraint at {location}: {exc}")
 
     constraints.extend(translation_constraints)
 
@@ -325,8 +334,9 @@ def run_comprehensive_optimization(
         location = (region_info["start"], region_info["end"], region_info["strand"])
         try:
             codon_objectives.append(CodonOptimize(species=config["species"], location=location))
-        except:
-            pass
+        except Exception as exc:
+            skipped_specs.append({"kind": "codon_objective", "spec": str(location), "error": str(exc)})
+            print(f"Warning: could not add codon objective at {location}: {exc}")
 
     objectives.extend(codon_objectives)
 
@@ -340,8 +350,9 @@ def run_comprehensive_optimization(
         gc_objectives.append(
             EnforceGCContent(target=config["gc_target"], boost=1000)
         )
-    except:
-        pass
+    except Exception as exc:
+        skipped_specs.append({"kind": "gc_objective", "spec": str(config["gc_target"]), "error": str(exc)})
+        print(f"Warning: could not add GC objective: {exc}")
 
     objectives.extend(gc_objectives)
 
@@ -441,7 +452,8 @@ def run_comprehensive_optimization(
         "initial_violations": len(initial_violations),
         "violations_after_constraints": len(violations_after_resolution),
         "final_violations": len(final_violations),
-        "optimization_successful": len(final_violations) == 0,
+        "skipped_specs": skipped_specs,
+        "optimization_successful": len(final_violations) == 0 and not skipped_specs,
         "all_proteins_maintained": all(
             pv.get("protein_maintained", False) for pv in protein_verification
             if "error" not in pv

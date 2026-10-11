@@ -212,6 +212,14 @@ python scripts/comprehensive_optimization.py \
 - `--output, -o`: Output FASTA file path (default: auto-generated)
 - `--species, -s`: Target organism for codon optimization
 - `--gc-target`: Target GC content (0.0-1.0, default: 0.5)
+- `--coding-start` / `--coding-end` / `--coding-strand`: Coding region(s) to
+  codon-optimize and hold the translation of (repeat the flags for several
+  regions; a single `--coding-strand` applies to all of them).
+
+> Scope note: the GC target and the manufacturing constraints (restriction
+> sites, homopolymers, GC windows) apply to the **whole sequence**, so bases
+> outside the given coding regions can also change. Only the translation of the
+> specified regions is preserved.
 
 ---
 

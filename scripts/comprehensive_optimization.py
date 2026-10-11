@@ -522,11 +522,11 @@ def main():
     parser.add_argument('--gc-target', type=float, default=None,
                        help='Target GC content (0.0-1.0, default: 0.5)')
     parser.add_argument('--coding-start', type=int, action='append',
-                       help='Start position of coding region (can use multiple times)')
+                       help='Start of a coding region (repeatable). GC/manufacturing constraints still apply to the WHOLE sequence; only translation is enforced per region')
     parser.add_argument('--coding-end', type=int, action='append',
-                       help='End position of coding region (can use multiple times)')
+                       help='End of a coding region (repeatable; must match the number of --coding-start)')
     parser.add_argument('--coding-strand', type=int, choices=[1, -1], action='append',
-                       help='Strand of coding region (1 or -1, can use multiple times)')
+                       help='Strand of a coding region (1 or -1; repeatable, or give one value to apply to all regions)')
     parser.add_argument('--length', '-l', type=int,
                        default=None,
                        help='Length of random protein to generate (if no input file)')

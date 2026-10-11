@@ -261,13 +261,13 @@ def main():
         "--coding-start",
         type=int,
         action="append",
-        help="Start position of coding region (can use multiple times)"
+        help="Start of a coding region (repeatable). GC/manufacturing constraints apply to the WHOLE sequence; only translation is enforced per region"
     )
     parser.add_argument(
         "--coding-end",
         type=int,
         action="append",
-        help="End position of coding region (can use multiple times)"
+        help="End of a coding region (repeatable; must match the number of --coding-start)"
     )
     parser.add_argument(
         "--coding-strand",

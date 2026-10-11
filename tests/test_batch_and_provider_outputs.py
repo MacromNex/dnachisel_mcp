@@ -126,3 +126,18 @@ def test_ambiguous_and_invalid_string_inputs_are_reported_clearly(tmp_path):
     code, log = run_script("restriction_site_removal.py", "--input",
                            "ATGCXYZATGCATGCATGCATGC", "--output", str(tmp_path / "x.fasta"))
     assert code == 1 and "neither an existing file nor a DNA sequence" in log
+
+
+def test_invalid_numeric_options_are_rejected_clearly(tmp_path):
+    """Bad numeric values must give a clear message, not an internal error."""
+    code, log = run_script("gc_content_optimization.py", "--input", str(HIGHGC),
+                           "--window-size", "0", "--output", str(tmp_path / "w.fasta"))
+    assert code == 1 and "--window-size must be >= 1" in log
+
+    code, log = run_script("codon_optimization.py", "--length", "-5",
+                           "--output", str(tmp_path / "l.fasta"))
+    assert code == 1 and "--length must be >= 1" in log
+
+    code, log = run_script("restriction_site_removal.py", "--input", str(SAMPLE),
+                           "--max-enzymes", "0", "--output", str(tmp_path / "m.fasta"))
+    assert code == 1 and "--max-enzymes must be >= 1" in log

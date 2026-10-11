@@ -166,6 +166,21 @@ def main():
 
     args = parser.parse_args()
 
+
+    # Validate numeric options up front so that meaningless values give a clear
+
+    # message instead of an internal numpy/range error.
+
+    for _name in ("length", "window_size", "max_enzymes"):
+
+        _value = getattr(args, _name, None)
+
+        if _value is not None and _value < 1:
+
+            print(f"Error: --{_name.replace('_', '-')} must be >= 1 (got {_value})")
+
+            sys.exit(1)
+
     # Validate GC content ranges
     if not (0 <= args.gc_min <= 1 and 0 <= args.gc_max <= 1 and args.gc_min <= args.gc_max):
         print("Error: Invalid global GC content range. Must be 0 <= gc_min <= gc_max <= 1")

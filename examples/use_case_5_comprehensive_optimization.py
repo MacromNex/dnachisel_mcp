@@ -285,6 +285,21 @@ def main():
 
     args = parser.parse_args()
 
+
+    # Validate numeric options up front so that meaningless values give a clear
+
+    # message instead of an internal numpy/range error.
+
+    for _name in ("length", "window_size", "max_enzymes"):
+
+        _value = getattr(args, _name, None)
+
+        if _value is not None and _value < 1:
+
+            print(f"Error: --{_name.replace('_', '-')} must be >= 1 (got {_value})")
+
+            sys.exit(1)
+
     # Validate GC target
     if not (0 <= args.gc_target <= 1):
         print("Error: GC target must be between 0.0 and 1.0")

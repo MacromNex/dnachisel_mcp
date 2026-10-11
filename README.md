@@ -514,15 +514,16 @@ The `configs/` directory contains configuration templates:
 
 ### Config Example
 
+This is the shape `scripts/gc_content_optimization.py` reads (each script reads
+its own keys - see `configs/README.md`):
+
 ```json
 {
-  "gc_content": {
-    "min": 0.4,
-    "max": 0.6,
-    "window_size": 50
-  },
-  "species": "e_coli",
-  "provider": "gen9",
+  "gc_min": 0.4,
+  "gc_max": 0.6,
+  "window_size": 50,
+  "window_gc_min": 0.25,
+  "window_gc_max": 0.8,
   "output_format": "fasta"
 }
 ```

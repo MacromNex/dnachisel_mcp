@@ -619,7 +619,9 @@ Use get_job_log with job_id "JOB_ID" and tail 100 to see error details
 # Only terminal jobs (completed/failed/cancelled) older than 30 days qualify.
 python scripts/cleanup_jobs.py --older-than-days 30
 
-# Archive reviewed jobs (moves them into a YYYY-MM/<job_id> tree)
+# Archive reviewed jobs (moves them into a YYYY-MM/<job_id> tree).
+# Keep the archive OUTSIDE the repo (or gitignore it): the tool warns when the
+# target is inside the repository and not ignored.
 python scripts/cleanup_jobs.py --older-than-days 30 --archive-dir ~/dnachisel-job-archive --apply
 
 # Permanent deletion requires the explicit --delete flag

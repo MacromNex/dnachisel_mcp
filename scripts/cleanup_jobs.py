@@ -24,6 +24,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 
 TERMINAL_STATUSES = ("completed", "failed", "cancelled")
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def parse_timestamp(value: str) -> datetime:
@@ -187,6 +188,22 @@ def main() -> int:
         return 0
 
     mode = "archive" if args.archive_dir else "delete" if args.delete else "inspect"
+    if args.archive_dir is not None:
+        # Warn when the archive lands inside the repository without being ignored:
+        # a later 'git add -A' would sweep it (and the raw job data) into a commit.
+        _arch = args.archive_dir.resolve()
+        try:
+            _rel = _arch.relative_to(ROOT)
+        except ValueError:
+            _rel = None
+        if _rel is not None:
+            _ignored = {"jobs", "results", "test_results", "env", "repo", "logs", "output", "tmp"}
+            if not (_rel.parts and _rel.parts[0] in _ignored):
+                print(
+                    f"Warning: archive directory '{_arch}' is inside the repository "
+                    f"({ROOT}) and is not gitignored - add it to .gitignore or use a path "
+                    "outside the repo, otherwise 'git add -A' would commit it."
+                )
     if not args.apply:
         for job in jobs:
             suffix = ""

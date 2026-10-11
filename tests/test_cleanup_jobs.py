@@ -128,3 +128,23 @@ def test_cancel_status_is_eligible_and_missing_dir_errors(tmp_path):
 
     missing = run_cleanup(tmp_path / "nope", "--dry-run")
     assert missing.returncode == 2
+
+
+def test_warns_when_archive_dir_is_inside_the_repo(tmp_path):
+    """An in-repo archive would be picked up by 'git add -A' - warn about it."""
+    jobs_dir = tmp_path / "jobs"
+    make_job(jobs_dir, "old-job", "completed", "2026-01-01T00:00:00")
+
+    inside = PROJECT_ROOT / "job-archive-test"
+    result = run_cleanup(jobs_dir, "--older-than-days", "30",
+                         "--now", "2026-10-07T00:00:00",
+                         "--archive-dir", str(inside), "--dry-run")
+    assert result.returncode == 0
+    assert "is inside the repository" in result.stdout
+    assert not inside.exists(), "a dry run must not create the archive"
+
+    outside = tmp_path / "archive"
+    result2 = run_cleanup(jobs_dir, "--older-than-days", "30",
+                          "--now", "2026-10-07T00:00:00",
+                          "--archive-dir", str(outside), "--dry-run")
+    assert "is inside the repository" not in result2.stdout

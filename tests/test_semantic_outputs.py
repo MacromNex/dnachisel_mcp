@@ -168,3 +168,39 @@ def test_codon_optimization_handles_minus_strand(tmp_path):
     minus_in = str(Seq(load(inp)).reverse_complement())
     minus_out = str(Seq(load(out)).reverse_complement())
     assert translate(minus_in) == translate(minus_out)
+
+
+def test_comprehensive_multiple_coding_regions(tmp_path):
+    """Two regions must both be translation-protected; mismatched flags error."""
+    src = load(SAMPLE)
+    out = tmp_path / "two.fasta"
+    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+                           "--output", str(out), "--species", "e_coli", "--gc-target", "0.5",
+                           "--coding-start", "0", "--coding-end", "360",
+                           "--coding-start", "360", "--coding-end", "720",
+                           "--coding-strand", "1")
+    assert code == 0, log[-400:]
+    assert "Coding regions: 2" in log
+    assert translate(src) == translate(load(out))
+
+    # mismatched start/end counts must be rejected, not silently zipped
+    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+                           "--output", str(tmp_path / "bad.fasta"), "--species", "e_coli",
+                           "--coding-start", "0", "--coding-start", "360",
+                           "--coding-end", "720")
+    assert code == 1, log[-200:]
+    assert "must match" in log
+
+
+def test_comprehensive_partial_region_keeps_its_protein(tmp_path):
+    """A single region is translation-protected (global constraints may still
+    touch bases outside it - that is documented behaviour)."""
+    src = load(SAMPLE)
+    out = tmp_path / "one.fasta"
+    code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+                           "--output", str(out), "--species", "e_coli", "--gc-target", "0.5",
+                           "--coding-start", "0", "--coding-end", "360", "--coding-strand", "1")
+    assert code == 0, log[-400:]
+    res = load(out)
+    assert translate(src[:360]) == translate(res[:360])
+    assert 0.45 <= gc_content(res) <= 0.55

@@ -435,12 +435,23 @@ class MCPTestRunner:
                 time.sleep(1)
                 status_result = get_job_status(job_id)
             produced = sorted(p.name for p in out_dir.glob("*.fasta"))
-            success = status_result.get("status") == "completed" and len(produced) >= 1
+            from server import get_job_result
+            detail = get_job_result(job_id)
+            # R11: the tool must report that a result is actually available
+            reported = detail.get("output_files") or []
+            success = (
+                status_result.get("status") == "completed"
+                and len(produced) >= 1
+                and detail.get("result_available") is True
+                and len(reported) >= 1
+            )
             self.results["tests"]["batch_tools"] = {
                 "status": "passed" if success else "failed",
                 "job_id": job_id,
                 "terminal_status": status_result.get("status"),
                 "outputs": produced,
+                "result_available": detail.get("result_available"),
+                "reported_outputs": reported,
             }
             if success:
                 self.log(f"Batch job {job_id} produced {len(produced)} file(s)", "PASS")

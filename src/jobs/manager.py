@@ -126,6 +126,14 @@ class JobManager:
                     output_file = job_dir / "output.fasta"
                     if output_file.exists():
                         metadata["output_file"] = str(output_file)
+                    # Batch jobs write several files into --output-dir instead
+                    out_dir = args.get("output_dir")
+                    if out_dir and Path(out_dir).is_dir():
+                        produced = sorted(
+                            str(p) for p in Path(out_dir).iterdir() if p.is_file()
+                        )
+                        if produced:
+                            metadata["output_files"] = produced
                 else:
                     metadata["status"] = JobStatus.FAILED.value
                     metadata["error"] = f"Process exited with code {process.returncode}"
@@ -183,7 +191,13 @@ class JobManager:
 
         # Load output file if available
         output_file = metadata.get("output_file")
+        output_files = metadata.get("output_files") or []
         result = {"status": "success", "job_id": job_id}
+        result["result_available"] = bool(
+            (output_file and Path(output_file).exists()) or output_files
+        )
+        if output_files:
+            result["output_files"] = output_files
 
         if output_file and Path(output_file).exists():
             try:

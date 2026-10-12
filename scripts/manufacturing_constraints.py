@@ -202,6 +202,20 @@ def _looks_like_dna(text: str) -> bool:
     return set(cleaned) <= set("ATCGUNRYSWKMBDHV")
 
 
+def _path_exists(path) -> bool:
+    """True only if ``path`` exists, without raising on an over-long name.
+
+    A DNA sequence string is not a filesystem path: on Linux a single name
+    longer than 255 bytes makes ``Path.exists()`` raise ``OSError``
+    (ENAMETOOLONG) instead of returning False, which must fall through to the
+    sequence branch instead of crashing the tool.
+    """
+    try:
+        return path.exists()
+    except (OSError, ValueError):
+        return False
+
+
 def run_manufacturing_constraints(
     input_file: Union[str, Path],
     output_file: Optional[Union[str, Path]] = None,
@@ -270,7 +284,7 @@ def run_manufacturing_constraints(
         raise ValueError(f"Provider '{config['default_provider']}' not available. Choose from: {config['available_providers']}")
 
     # Load input sequence
-    if input_path and input_path.exists():
+    if input_path and _path_exists(input_path):
         sequence = load_fasta(input_path)
         input_source = str(input_path)
     elif isinstance(input_file, str) and _looks_like_dna(input_file):

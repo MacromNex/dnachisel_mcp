@@ -110,6 +110,20 @@ def _looks_like_dna(text: str) -> bool:
     return set(cleaned) <= set("ATCGUNRYSWKMBDHV")
 
 
+def _path_exists(path) -> bool:
+    """True only if ``path`` exists, without raising on an over-long name.
+
+    A DNA sequence string is not a filesystem path: on Linux a single name
+    longer than 255 bytes makes ``Path.exists()`` raise ``OSError``
+    (ENAMETOOLONG) instead of returning False, which must fall through to the
+    sequence branch instead of crashing the tool.
+    """
+    try:
+        return path.exists()
+    except (OSError, ValueError):
+        return False
+
+
 def _batch_output_name(input_file, used, suffix):
     """Unique output file name for a batch input (adds _2, _3 on collisions)."""
     stem = Path(input_file).stem
@@ -197,7 +211,7 @@ def run_gc_content_optimization(
         raise ValueError("Invalid window GC content range. Must be 0 <= window_gc_min <= window_gc_max <= 1")
 
     # Load input sequence
-    if input_path and input_path.exists():
+    if input_path and _path_exists(input_path):
         sequence = load_fasta(input_path)
         input_source = str(input_path)
     elif isinstance(input_file, str) and _looks_like_dna(input_file):

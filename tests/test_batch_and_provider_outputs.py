@@ -400,3 +400,28 @@ def test_partial_location_flags_are_rejected(tmp_path):
     code, log = _run_example("use_case_5_comprehensive_optimization.py", "--input", str(SAMPLE),
                              "--coding-start", "0", "--output", str(out))
     assert code == 1 and "--coding-start and --coding-end" in log, log
+
+
+def test_long_sequence_string_is_treated_as_a_sequence(tmp_path):
+    """A >255 nt sequence string must be optimised, not mistaken for a filename.
+
+    BUG-BZ: on Linux ``Path(<720 nt seq>).exists()`` raised ENAMETOOLONG, so
+    the three sync tools (and the scripts) errored on a documented input form.
+    """
+    seq = load(SAMPLE)  # 720 bp, all ATCG
+    assert len(seq) > 255
+
+    import server
+
+    for tool in (server.remove_restriction_sites,
+                 server.optimize_gc_content,
+                 server.apply_manufacturing_constraints):
+        res = tool(input_file=seq)
+        assert res.get("status") == "success", (tool.__name__, res)
+        assert len(res["result"]) == len(seq)
+
+    # the CLI (argv) path must accept it too
+    code, log = run_script("restriction_site_removal.py", "--input", seq,
+                           "--output", str(tmp_path / "long.fasta"))
+    assert code == 0, log
+    assert load(tmp_path / "long.fasta") == res["result"] or len(load(tmp_path / "long.fasta")) == len(seq)

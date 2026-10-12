@@ -172,6 +172,11 @@ class JobManager:
         metadata = self._load_metadata(job_id)
         if not metadata:
             return {"status": "error", "error": f"Job {job_id} not found"}
+        if "status" not in metadata:
+            return {
+                "status": "error",
+                "error": f"Job {job_id} metadata is malformed (missing 'status')",
+            }
 
         result = {
             "job_id": job_id,
@@ -195,6 +200,12 @@ class JobManager:
         metadata = self._load_metadata(job_id)
         if not metadata:
             return {"status": "error", "error": f"Job {job_id} not found"}
+
+        if "status" not in metadata:
+            return {
+                "status": "error",
+                "error": f"Job {job_id} metadata is malformed (missing 'status')",
+            }
 
         if metadata["status"] != JobStatus.COMPLETED.value:
             return {
@@ -278,10 +289,10 @@ class JobManager:
             for job_dir in self.jobs_dir.iterdir():
                 if job_dir.is_dir():
                     metadata = self._load_metadata(job_dir.name)
-                    if metadata:
+                    if metadata and metadata.get("status"):
                         if status is None or metadata["status"] == status:
                             jobs.append({
-                                "job_id": metadata["job_id"],
+                                "job_id": metadata.get("job_id", job_dir.name),
                                 "job_name": metadata.get("job_name"),
                                 "status": metadata["status"],
                                 "submitted_at": metadata.get("submitted_at"),
@@ -320,7 +331,13 @@ class JobManager:
             meta_file = self.jobs_dir / job_id / "metadata.json"
             if meta_file.exists():
                 with open(meta_file) as f:
-                    return json.load(f)
+                    data = json.load(f)
+                if not isinstance(data, dict):
+                    logger.warning(
+                        f"Job {job_id} metadata is not a JSON object; ignoring it"
+                    )
+                    return None
+                return data
         except Exception as e:
             logger.error(f"Failed to load metadata for job {job_id}: {e}")
         return None

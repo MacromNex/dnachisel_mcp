@@ -173,3 +173,41 @@ def test_submit_with_output_dir_reports_the_artifact(tmp_path):
     res2 = job_manager.get_job_result(r2["job_id"])
     assert res2.get("result_available") is True
     assert res2.get("output_file", "").startswith(str(outdir2))
+
+
+def test_malformed_job_metadata_does_not_break_job_management(tmp_path):
+    """One bad job directory must not hide the others or crash the tools.
+
+    BUG-CA: a metadata.json that is a JSON object but lacks 'status' made
+    list_jobs() fail for the whole directory, and get_job_status()/
+    get_job_result() raised KeyError straight through the MCP boundary.
+    """
+    from jobs.manager import JobManager
+
+    jobs_dir = tmp_path / "jobs"
+    (jobs_dir / "good1").mkdir(parents=True)
+    (jobs_dir / "good1" / "metadata.json").write_text(
+        json.dumps({"job_id": "good1", "job_name": "g", "status": "completed",
+                    "submitted_at": "2026-01-01T00:00:00"})
+    )
+    # valid JSON object, missing 'status'
+    (jobs_dir / "partial").mkdir()
+    (jobs_dir / "partial" / "metadata.json").write_text(json.dumps({"job_id": "partial"}))
+    # valid JSON, but not an object
+    (jobs_dir / "notobj").mkdir()
+    (jobs_dir / "notobj" / "metadata.json").write_text(json.dumps(["nope"]))
+
+    mgr = JobManager(jobs_dir=jobs_dir)
+
+    listing = mgr.list_jobs()
+    assert listing["status"] == "success", listing
+    assert [j["job_id"] for j in listing["jobs"]] == ["good1"]
+
+    for jid in ("partial", "notobj"):
+        st = mgr.get_job_status(jid)
+        assert st["status"] == "error" and "error" in st, st
+        res = mgr.get_job_result(jid)
+        assert res["status"] == "error" and "error" in res, res
+
+    # a good job still resolves normally
+    assert mgr.get_job_status("good1")["status"] == "completed"

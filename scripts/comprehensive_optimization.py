@@ -597,6 +597,14 @@ def main():
 
             sys.exit(1)
 
+    # A partial region spec must not be silently ignored (BUG-BY).
+    if bool(args.coding_start) != bool(args.coding_end):
+        print("Error: --coding-start and --coding-end must be provided together")
+        sys.exit(1)
+    if args.coding_strand and not args.coding_start:
+        print("Error: --coding-strand requires --coding-start and --coding-end")
+        sys.exit(1)
+
     # Parse coding regions
     coding_regions = None
     if args.coding_start and args.coding_end:

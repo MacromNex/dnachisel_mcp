@@ -196,7 +196,7 @@ def main():
         "--strand",
         type=int,
         choices=[1, -1],
-        default=1,
+        default=None,
         help="Strand for optimization (1 or -1, default: 1)"
     )
     parser.add_argument(
@@ -224,10 +224,20 @@ def main():
             sys.exit(1)
 
     # Determine location for optimization
+    # A partial region spec must not be silently ignored (BUG-BY): require
+    # both --start and --end, and reject a lone --strand.
+    if (args.start is None) != (args.end is None):
+        print("Error: --start and --end must be provided together")
+        sys.exit(1)
+    if args.strand is not None and args.start is None:
+        print("Error: --strand requires --start and --end")
+        sys.exit(1)
+
     location = None
     if args.start is not None and args.end is not None:
-        location = (args.start, args.end, args.strand)
-        print(f"Optimizing region {args.start}-{args.end} on strand {args.strand}")
+        strand = args.strand if args.strand is not None else 1
+        location = (args.start, args.end, strand)
+        print(f"Optimizing region {args.start}-{args.end} on strand {strand}")
 
     # Get input sequence
     if args.input:

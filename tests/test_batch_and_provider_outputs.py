@@ -363,3 +363,40 @@ def test_blank_string_input_is_not_resolved_to_cwd(tmp_path):
                                "--output", str(tmp_path / "out.fasta"))
         assert code != 0, f"{script}: expected non-zero exit, got {code}\n{log}"
         assert "Is a directory" not in log, f"{script} resolved '' to the cwd\n{log}"
+
+
+def test_partial_location_flags_are_rejected(tmp_path):
+    """A half-specified region must not be silently ignored (BUG-BY).
+
+    A lone --start (or --coding-start/--coding-end/--coding-strand) used to be
+    dropped, so the tool optimised the whole sequence (codon) or an
+    auto-detected region (comprehensive) instead of the requested one.
+    """
+    out = tmp_path / "p.fasta"
+
+    for flags, token in (
+        (["--start", "0"], "--start and --end"),
+        (["--end", "300"], "--start and --end"),
+        (["--strand", "-1"], "--strand requires"),
+    ):
+        code, log = run_script("codon_optimization.py", "--input", str(SAMPLE),
+                               *flags, "--output", str(out))
+        assert code == 1 and token in log, f"codon {flags}: {log}"
+
+    for flags, token in (
+        (["--coding-start", "0"], "--coding-start and --coding-end"),
+        (["--coding-end", "300"], "--coding-start and --coding-end"),
+        (["--coding-strand", "-1"], "--coding-strand requires"),
+    ):
+        code, log = run_script("comprehensive_optimization.py", "--input", str(SAMPLE),
+                               *flags, "--output", str(out))
+        assert code == 1 and token in log, f"comprehensive {flags}: {log}"
+
+    # the example scripts must reject the same half-specified regions
+    code, log = _run_example("use_case_3_codon_optimization.py", "--input", str(SAMPLE),
+                             "--start", "0", "--output", str(out))
+    assert code == 1 and "--start and --end" in log, log
+
+    code, log = _run_example("use_case_5_comprehensive_optimization.py", "--input", str(SAMPLE),
+                             "--coding-start", "0", "--output", str(out))
+    assert code == 1 and "--coding-start and --coding-end" in log, log

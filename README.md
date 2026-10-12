@@ -150,7 +150,7 @@ python scripts/restriction_site_removal.py \
 
 **Parameters:**
 - `--input, -i`: Input FASTA file or DNA sequence string (required)
-- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--output, -o`: Output FASTA file path (optional; when omitted nothing is written - the result is only printed)
 - `--enzyme, -e`: Specific enzymes to avoid (optional; default: the built-in set
   of 10 enzymes in `DEFAULT_CONFIG` - Type IIS cutters plus common restriction
   enzymes, including the 7 bp cutters AarI and SapI)
@@ -166,7 +166,7 @@ python scripts/gc_content_optimization.py \
 
 **Parameters:**
 - `--input, -i`: Input FASTA file or DNA sequence string (required)
-- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--output, -o`: Output FASTA file path (optional; when omitted nothing is written - the result is only printed)
 - `--gc-min`: Minimum GC content (0.0-1.0, default: 0.4)
 - `--gc-max`: Maximum GC content (0.0-1.0, default: 0.6)
 - `--window-size`: Window size for local GC analysis (default: 50)
@@ -182,7 +182,7 @@ python scripts/codon_optimization.py \
 
 **Parameters:**
 - `--input, -i`: Input coding DNA sequence file or string (required)
-- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--output, -o`: Output FASTA file path (optional; when omitted nothing is written - the result is only printed)
 - `--species, -s`: Target organism (e_coli, s_cerevisiae, h_sapiens, etc.)
 
 #### Manufacturing Constraints
@@ -196,7 +196,7 @@ python scripts/manufacturing_constraints.py \
 
 **Parameters:**
 - `--input, -i`: Input DNA sequence file or string (required)
-- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--output, -o`: Output FASTA file path (optional; when omitted nothing is written - the result is only printed)
 - `--provider, -p`: Synthesis provider (gen9, idtdna, twist, genscript)
 
 #### Comprehensive Optimization
@@ -211,7 +211,7 @@ python scripts/comprehensive_optimization.py \
 
 **Parameters:**
 - `--input, -i`: Input coding DNA sequence file or string (required)
-- `--output, -o`: Output FASTA file path (default: auto-generated)
+- `--output, -o`: Output FASTA file path (optional; when omitted nothing is written - the result is only printed)
 - `--species, -s`: Target organism for codon optimization
 - `--gc-target`: Target GC content (0.0-1.0, default: 0.5)
 - `--coding-start` / `--coding-end` / `--coding-strand`: Coding region(s) to

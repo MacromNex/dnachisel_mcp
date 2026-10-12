@@ -129,3 +129,20 @@ def test_configs_readme_matches_the_config_files():
         assert f"{kb}KB" in readme, f"{kb}KB not documented for {fname}"
         actual = (configs_dir / fname).stat().st_size / 1024
         assert abs(actual - kb) <= 0.2, f"{fname}: {actual:.2f}KB vs documented {kb}KB"
+
+
+def test_readme_output_default_matches_scripts(tmp_path):
+    """BUG-CM: README said --output defaults to an 'auto-generated' file, but
+    the scripts write nothing when --output is omitted (that fallback lives in
+    the MCP job manager, not in the scripts)."""
+    readme = (PROJECT_ROOT / "README.md").read_text()
+    assert "default: auto-generated" not in readme
+
+    proc = subprocess.run(
+        [sys.executable,
+         str(PROJECT_ROOT / "scripts" / "restriction_site_removal.py"),
+         "--input", str(PROJECT_ROOT / "examples" / "data" / "sample_gene.fasta")],
+        capture_output=True, text=True, cwd=str(tmp_path), check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert list(tmp_path.iterdir()) == [], "a file was written without --output"

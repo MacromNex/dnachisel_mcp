@@ -205,9 +205,11 @@ def main():
             print(f"Error: Input file '{args.input}' not found.")
             sys.exit(1)
     else:
-        # Generate a sequence with extreme GC content to demonstrate optimization
-        sequence = random_dna_sequence(args.length, seed=42)
-        print(f"Generated random sequence of {args.length} bp")
+        # Generate a GC-extreme sequence (well outside the 40-60% target) so
+        # the default run actually exercises GC optimisation instead of being
+        # a no-op.
+        sequence = random_dna_sequence(args.length, gc_share=0.7, seed=42)
+        print(f"Generated GC-rich random sequence of {args.length} bp")
 
     # Run optimization
     try:

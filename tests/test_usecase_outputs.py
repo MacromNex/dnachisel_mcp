@@ -161,3 +161,14 @@ def test_use_case_1_default_enzyme_selection_is_deterministic(tmp_path):
         picks.append(m.group(1))
         assert out.exists() and out.read_text().startswith(">"), "artifact must be written"
     assert len(set(picks)) == 1, picks
+
+
+def test_use_case_2_default_run_actually_optimizes(tmp_path):
+    """BUG-CD: the default (no --input) run used ~50% GC random DNA, so it
+    changed nothing ('Sequence changed: False') despite claiming to demo GC
+    optimisation. The default must now start outside the target and fix it."""
+    out = tmp_path / "u2default.fasta"
+    code, log = run_use_case_retry("use_case_2_gc_content_optimization.py", "--output", str(out))
+    assert code == 0, log
+    assert "Sequence changed: True" in log, log
+    assert 0.4 - 1e-9 <= gc_content(load(out)) <= 0.6 + 1e-9

@@ -329,3 +329,37 @@ def test_comprehensive_rejects_unimplemented_config_keys(tmp_path):
                            "--config", str(PROJECT_ROOT / "configs" / "comprehensive_optimization_config.json"),
                            "--input", str(SAMPLE), "--output", str(tmp_path / "ok.fasta"))
     assert code == 0, log[-200:]
+
+
+ALL_SCRIPTS = (
+    "restriction_site_removal.py",
+    "gc_content_optimization.py",
+    "codon_optimization.py",
+    "manufacturing_constraints.py",
+    "comprehensive_optimization.py",
+)
+
+
+def test_empty_sequence_is_rejected_clearly(tmp_path):
+    """An empty/blank input file must give a clear message, not a raw internal error."""
+    empty = tmp_path / "empty.fasta"
+    empty.write_text("")
+    blanks = tmp_path / "blanks.fasta"
+    blanks.write_text(">only_header\n   \n\n")
+    for script in ALL_SCRIPTS:
+        for src in (empty, blanks):
+            code, log = run_script(script, "--input", str(src),
+                                   "--output", str(tmp_path / "out.fasta"))
+            assert code == 1, f"{script} ({src.name}): expected exit 1, got {code}\n{log}"
+            assert "empty" in log.lower(), f"{script} ({src.name}): unclear message\n{log}"
+            for leaked in ("division by zero", "index out of range", "Traceback"):
+                assert leaked not in log, f"{script} ({src.name}) leaked '{leaked}'\n{log}"
+
+
+def test_blank_string_input_is_not_resolved_to_cwd(tmp_path):
+    """An explicit empty string must be rejected, not treated as the current directory."""
+    for script in ALL_SCRIPTS:
+        code, log = run_script(script, "--input", "",
+                               "--output", str(tmp_path / "out.fasta"))
+        assert code != 0, f"{script}: expected non-zero exit, got {code}\n{log}"
+        assert "Is a directory" not in log, f"{script} resolved '' to the cwd\n{log}"

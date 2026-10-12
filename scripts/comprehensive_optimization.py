@@ -214,6 +214,11 @@ def run_comprehensive_optimization(
     """
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
+    if isinstance(input_file, str) and not input_file.strip():
+        raise ValueError(
+            "Input is empty: provide a FASTA file path or a DNA sequence string"
+        )
+
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
     if config.get("verify_translation") is not None:
@@ -299,6 +304,9 @@ def run_comprehensive_optimization(
         protein = random_protein_sequence(config["default_protein_length"], seed=42)
         sequence = reverse_translate(protein)
         input_source = f"generated_protein_{config['default_protein_length']}aa"
+
+    if not sequence:
+        raise ValueError("Input DNA sequence is empty")
 
     # Determine coding regions
     if coding_regions is None:

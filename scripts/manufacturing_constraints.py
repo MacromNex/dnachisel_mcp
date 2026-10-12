@@ -234,6 +234,11 @@ def run_manufacturing_constraints(
     """
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
+    if isinstance(input_file, str) and not input_file.strip():
+        raise ValueError(
+            "Input is empty: provide a FASTA file path or a DNA sequence string"
+        )
+
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
     _fmt = config.get("output_format")
@@ -292,6 +297,9 @@ def run_manufacturing_constraints(
         # No input given -> generate a random sequence
         sequence = random_dna_sequence(config["default_sequence_length"], seed=42)
         input_source = f"generated_{config['default_sequence_length']}bp"
+
+    if not sequence:
+        raise ValueError("Input DNA sequence is empty")
 
     # Create provider-specific constraints
     constraints = create_provider_constraints(config["default_provider"])

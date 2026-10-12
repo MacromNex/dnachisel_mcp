@@ -157,6 +157,11 @@ def run_restriction_site_removal(
     """
     # Setup
     input_path = Path(input_file) if isinstance(input_file, (str, Path)) else None
+    if isinstance(input_file, str) and not input_file.strip():
+        raise ValueError(
+            "Input is empty: provide a FASTA file path or a DNA sequence string"
+        )
+
     config = {**DEFAULT_CONFIG, **(config or {}), **kwargs}
     # Validate merged config values (CLI and --config go through here)
     _fmt = config.get("output_format")
@@ -200,6 +205,9 @@ def run_restriction_site_removal(
         )
     else:
         raise FileNotFoundError(f"Input file not found: {input_file}")
+
+    if not sequence:
+        raise ValueError("Input DNA sequence is empty")
 
     # Determine enzymes to avoid
     if enzyme_names is None:

@@ -168,6 +168,8 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
 
+    if args.older_than_days < 0:
+        parser.error("--older-than-days must be >= 0")
     if args.apply and not (args.archive_dir or args.delete):
         parser.error("--apply requires --archive-dir or --delete")
 

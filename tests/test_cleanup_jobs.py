@@ -148,3 +148,23 @@ def test_warns_when_archive_dir_is_inside_the_repo(tmp_path):
                           "--now", "2026-10-07T00:00:00",
                           "--archive-dir", str(outside), "--dry-run")
     assert "is inside the repository" not in result2.stdout
+
+
+def test_negative_older_than_days_is_rejected(tmp_path):
+    """A negative age is meaningless and must be rejected, not treated as 0.
+
+    BUG-CB: --older-than-days -1 selected every terminal job (cutoff in the
+    future), so '--delete --apply' would have removed them all.
+    """
+    jobs_dir = tmp_path / "jobs"
+    make_job(jobs_dir, "old", "completed", "2026-01-01T00:00:00")
+
+    result = run_cleanup(jobs_dir, "--older-than-days", "-1",
+                         "--now", "2026-10-01T00:00:00")
+    assert result.returncode != 0
+    assert "--older-than-days must be >= 0" in (result.stdout + result.stderr)
+
+    # 0 is still valid (everything terminal is already eligible)
+    ok = run_cleanup(jobs_dir, "--older-than-days", "0",
+                     "--now", "2026-10-01T00:00:00")
+    assert ok.returncode == 0, ok.stdout + ok.stderr

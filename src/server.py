@@ -488,7 +488,7 @@ def get_optimization_presets() -> dict:
                 "gen9", "idtdna", "twist", "genscript"
             ],
             "common_enzyme_sets": {
-                "type_iis": ["BsaI", "BsmBI", "BbsI", "AarI"],
+                "type_iis": ["BsaI", "BsmBI", "BbsI", "SapI", "BtgZI", "AarI"],
                 "common_6bp": ["EcoRI", "HindIII", "BamHI", "XhoI", "SacI", "SpeI"],
                 "cloning": ["BsaI", "BsmBI", "BbsI", "SpeI", "XbaI", "EcoRI"],
                 "all_default": ["BsaI", "BsmBI", "AarI", "BbsI", "BtgZI", "SapI", "EcoRI", "HindIII", "BamHI", "XhoI"]

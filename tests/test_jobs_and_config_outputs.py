@@ -238,3 +238,16 @@ def test_list_jobs_skips_symlinked_job_dirs(tmp_path):
     mgr = JobManager(jobs_dir=jobs_dir)
     ids = [j["job_id"] for j in mgr.list_jobs()["jobs"]]
     assert ids == ["real"], f"expected the job once, got {ids}"
+
+
+def test_presets_type_iis_matches_the_shipped_config():
+    """BUG-CK: get_optimization_presets advertised type_iis as
+    ["BsaI","BsmBI","BbsI","AarI"] while the shipped config lists six
+    (adding SapI and BtgZI)."""
+    import server
+
+    presets = server.get_optimization_presets()
+    cfg = json.loads(
+        (PROJECT_ROOT / "configs" / "restriction_site_removal_config.json").read_text()
+    )
+    assert presets["common_enzyme_sets"]["type_iis"] == cfg["enzyme_sets"]["type_iis"]

@@ -98,3 +98,34 @@ def test_example_data_readme_matches_the_genbank_files():
     assert (len(ex.seq), ex.annotations.get("topology")) == (4720, "circular")
     assert (len(rec.seq), rec.annotations.get("topology")) == (10247, "linear")
     assert str(ex.seq) != str(rec.seq)
+
+
+def test_configs_readme_matches_the_config_files():
+    """BUG-CJ: configs/README.md listed a phantom 'Global default configuration'
+    priority layer, showed only 3 of the 5 comprehensive presets, and carried
+    stale sizes. Guard those against the actual files."""
+    import json
+
+    configs_dir = PROJECT_ROOT / "configs"
+    readme = (configs_dir / "README.md").read_text()
+
+    # (a) no phantom global-default layer (default_config.json is not read)
+    assert "Global default configuration" not in readme
+
+    # (b) every comprehensive preset must be named in the README and exist
+    cp = json.loads((configs_dir / "comprehensive_optimization_config.json").read_text())
+    for name in ("bacterial_expression", "yeast_expression", "mammalian_expression",
+                 "high_gc_optimization", "low_gc_optimization"):
+        assert name in cp["presets"], f"{name} not in the config file"
+        assert name in readme, f"{name} not documented in configs/README.md"
+
+    # (c) documented sizes must not drift far from reality
+    for fname, kb in (("restriction_site_removal_config.json", 0.7),
+                      ("gc_content_optimization_config.json", 0.8),
+                      ("codon_optimization_config.json", 1.3),
+                      ("manufacturing_constraints_config.json", 1.9),
+                      ("comprehensive_optimization_config.json", 2.0),
+                      ("default_config.json", 1.4)):
+        assert f"{kb}KB" in readme, f"{kb}KB not documented for {fname}"
+        actual = (configs_dir / fname).stat().st_size / 1024
+        assert abs(actual - kb) <= 0.2, f"{fname}: {actual:.2f}KB vs documented {kb}KB"

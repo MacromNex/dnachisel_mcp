@@ -8,10 +8,10 @@ Configuration files for MCP DNA optimization scripts providing default parameter
 |-------------|--------|---------|------|-------------|
 | `restriction_site_removal_config.json` | `restriction_site_removal.py` | 4 enzyme sets | 0.7KB | Enzyme sets and optimization settings |
 | `gc_content_optimization_config.json` | `gc_content_optimization.py` | 3 presets | 0.8KB | GC content targets and window settings |
-| `codon_optimization_config.json` | `codon_optimization.py` | 6 species | 1.2KB | Species info and optimization settings |
-| `manufacturing_constraints_config.json` | `manufacturing_constraints.py` | 4 providers | 2.1KB | DNA synthesis provider constraints |
-| `comprehensive_optimization_config.json` | `comprehensive_optimization.py` | 5 presets | 2.3KB | Multi-objective optimization settings |
-| `default_config.json` | All scripts | Template | 1.5KB | Global defaults and metadata template |
+| `codon_optimization_config.json` | `codon_optimization.py` | 6 species | 1.3KB | Species info and optimization settings |
+| `manufacturing_constraints_config.json` | `manufacturing_constraints.py` | 4 providers | 1.9KB | DNA synthesis provider constraints |
+| `comprehensive_optimization_config.json` | `comprehensive_optimization.py` | 5 presets | 2.0KB | Multi-objective optimization settings |
+| `default_config.json` | All scripts | Template | 1.4KB | Global defaults and metadata template |
 
 ## Usage
 
@@ -215,6 +215,16 @@ python scripts/restriction_site_removal.py \
     "species": "h_sapiens",
     "gc_target": 0.5,
     "manufacturing_provider": "twist"
+  },
+  "high_gc_optimization": {
+    "species": "e_coli",
+    "gc_target": 0.65,
+    "manufacturing_provider": "gen9"
+  },
+  "low_gc_optimization": {
+    "species": "e_coli",
+    "gc_target": 0.35,
+    "manufacturing_provider": "idtdna"
   }
 }
 ```
@@ -319,8 +329,10 @@ into the scripts (there is no `--preset` flag). The same applies to
 Parameters are applied in this order (highest to lowest priority):
 1. Command-line arguments
 2. Custom configuration file (via `--config`)
-3. Script default configuration
-4. Global default configuration
+3. Script default configuration (`DEFAULT_CONFIG` inside each script)
+
+There is no separate global-default layer: `default_config.json` is a template
+that no script reads (see Configuration Validation).
 
 **Example**:
 ```bash

@@ -677,8 +677,6 @@ npx @modelcontextprotocol/inspector --cli ./env/bin/python src/server.py --metho
 
 ### Performance Summary
 
-| Tool Type | Operation | Runtime | Memory Usage |
-|-----------|-----------|---------|--------------|
 Measured on this host with the bundled demo inputs (720 bp CDS / 363 bp high-GC
 sequence) - treat as an order of magnitude, not a guarantee; runtime grows with
 sequence length and with the number of constraints.

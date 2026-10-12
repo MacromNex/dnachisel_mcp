@@ -425,3 +425,20 @@ def test_long_sequence_string_is_treated_as_a_sequence(tmp_path):
                            "--output", str(tmp_path / "long.fasta"))
     assert code == 0, log
     assert load(tmp_path / "long.fasta") == res["result"] or len(load(tmp_path / "long.fasta")) == len(seq)
+
+
+def test_example1_rejects_unknown_enzyme(tmp_path):
+    """use_case_1 must reject an unknown enzyme, not silently no-op (BUG-CC).
+
+    A typo used to create a meaningless literal pattern: the optimizer changed
+    nothing yet the script printed 'Optimization complete!' and exited 0.
+    """
+    code, log = _run_example("use_case_1_restriction_site_removal.py",
+                             "--input", str(SAMPLE), "--enzyme", "NotAZyme",
+                             "--output", str(tmp_path / "u1.fasta"))
+    assert code == 1 and "Unknown restriction enzyme" in log, log
+
+    code, log = _run_example("use_case_1_restriction_site_removal.py",
+                             "--input", str(SAMPLE), "--enzyme", "EcoRI",
+                             "--output", str(tmp_path / "u1b.fasta"))
+    assert code == 0, log

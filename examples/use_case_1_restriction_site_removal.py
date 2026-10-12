@@ -17,6 +17,23 @@ from dnachisel import DnaOptimizationProblem, AvoidPattern, random_dna_sequence
 from Bio.Restriction import AllEnzymes
 
 
+def _validate_enzyme_names(enzyme_names):
+    """Reject names that are not real Bio.Restriction enzymes.
+
+    Without this a typo (e.g. "NotAZyme") silently creates a meaningless
+    literal pattern, the optimizer changes nothing, and the script still
+    reports success.
+    """
+    known = {enzyme.__name__ for enzyme in AllEnzymes}
+    unknown = [name for name in enzyme_names if name not in known]
+    if unknown:
+        raise ValueError(
+            "Unknown restriction enzyme(s): " + ", ".join(unknown)
+            + ". Use a Bio.Restriction enzyme name (e.g. EcoRI, BsaI)."
+        )
+    return enzyme_names
+
+
 def remove_restriction_sites(sequence, enzyme_names=None, output_file=None):
     """
     Remove restriction enzyme sites from a DNA sequence.
@@ -44,12 +61,14 @@ def remove_restriction_sites(sequence, enzyme_names=None, output_file=None):
     else:
         print(f"Targeting specific enzymes: {', '.join(enzyme_names)}")
 
+    enzyme_names = _validate_enzyme_names(enzyme_names)
+
     # Create constraint for each enzyme site
     constraints = []
     for enzyme in enzyme_names:
         try:
             constraints.append(AvoidPattern(f"{enzyme}_site"))
-        except:
+        except Exception:
             # Try with just the enzyme name if _site doesn't work
             constraints.append(AvoidPattern(enzyme))
 

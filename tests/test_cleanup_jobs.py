@@ -168,3 +168,31 @@ def test_negative_older_than_days_is_rejected(tmp_path):
     ok = run_cleanup(jobs_dir, "--older-than-days", "0",
                      "--now", "2026-10-01T00:00:00")
     assert ok.returncode == 0, ok.stdout + ok.stderr
+
+
+def test_manifest_names_are_unique_within_a_second(tmp_path, monkeypatch):
+    """BUG-CG: two --apply runs in the same second must not overwrite each
+    other's cleanup manifest (that would destroy an audit record)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("cleanup_jobs_mod", CLEANUP_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    jobs_dir = tmp_path / "jobs"
+    jobs_dir.mkdir()
+
+    fixed = mod.datetime(2026, 10, 12, 14, 15, 6, 123456)
+
+    class FrozenDateTime(mod.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed
+
+    monkeypatch.setattr(mod, "datetime", FrozenDateTime)
+
+    p1 = mod.write_manifest(jobs_dir, "archive", [{"job_id": "a"}])
+    p2 = mod.write_manifest(jobs_dir, "archive", [{"job_id": "b"}])
+    assert p1 != p2, "the frozen second produced the same manifest name twice"
+    assert p1.exists() and p2.exists()
+    assert len(list(jobs_dir.glob("cleanup-manifest-*.json"))) == 2

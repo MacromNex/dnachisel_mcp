@@ -118,7 +118,15 @@ def write_manifest(jobs_dir: Path, mode: str, records: List[Dict[str, Any]]) -> 
         "mode": mode,
         "jobs": records,
     }
-    manifest_path = jobs_dir / f"cleanup-manifest-{datetime.now():%Y%m%d-%H%M%S}.json"
+    # Second-resolution names collided: two --apply runs in the same second
+    # overwrote each other's manifest, losing an audit record (BUG-CG). Use
+    # microseconds and still guarantee a fresh name.
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    manifest_path = jobs_dir / f"cleanup-manifest-{stamp}.json"
+    counter = 1
+    while manifest_path.exists():
+        manifest_path = jobs_dir / f"cleanup-manifest-{stamp}-{counter}.json"
+        counter += 1
     manifest_path.write_text(json.dumps(manifest, indent=2))
     return manifest_path
 

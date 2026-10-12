@@ -184,7 +184,7 @@ The MCP server is **production-ready** and can be:
 ## Success Metrics
 
 - **100%** of success criteria met
-- **13** MCP tools implemented
+- **14** MCP tools implemented
 - **4/4** tests passing
 - **5** script APIs successfully converted
 - **Complete** documentation and examples

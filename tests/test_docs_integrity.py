@@ -47,3 +47,37 @@ def test_no_empty_markdown_tables():
                 if not following.startswith("|"):
                     offenders.append(f"{path.relative_to(PROJECT_ROOT)}:{i + 1}")
     assert offenders == [], f"empty Markdown table(s) at {offenders}"
+
+
+def test_step_docs_tool_counts_match_server():
+    """Every tool-count claim in the step docs must equal the real tool count.
+
+    BUG-BX: STEP6_COMPLETION.md advertised 14 tools in two places but its
+    Success Metrics line said 13.
+    """
+    import asyncio
+
+    import server
+
+    actual = len(asyncio.run(server.mcp.list_tools()))
+    claims = {
+        "STEP6_COMPLETION.md": (
+            r"server with (\d+) tools",
+            r"Main MCP server \((\d+) tools\)",
+            r"\*\*(\d+)\*\* MCP tools implemented",
+        ),
+        "STEP7_COMPLETION.md": (
+            r"All (\d+) tools are functional",
+            r"(\d+) tools detected",
+            r"Total Tools \| (\d+)",
+            r"all (\d+) tools",
+        ),
+    }
+    found_any = False
+    for rel, patterns in claims.items():
+        text = (PROJECT_ROOT / rel).read_text()
+        for pattern in patterns:
+            for n in re.findall(pattern, text):
+                found_any = True
+                assert int(n) == actual, f"{rel}: /{pattern}/ claims {n} tools, server has {actual}"
+    assert found_any, "no tool-count claims were found to check"

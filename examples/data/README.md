@@ -48,7 +48,10 @@ python examples/use_case_5_comprehensive_optimization.py --input examples/data/s
 
 ## Data Sources
 
-- `record.gb` is copied verbatim from the original DnaChisel repository examples;
-  `example_sequence.gbk` is a re-export of the same upstream sequence (identical
-  sequence, one additional annotation)
+- `record.gb` is copied verbatim from DnaChisel's
+  `examples/manuscript_examples/B_multiobjectives/record.gb` (10247 bp, linear;
+  a *Saccharomyces cerevisiae* S288C chromosome-IV region, 2 features)
+- `example_sequence.gbk` comes from a **different** upstream file,
+  `DnaChisel/.../data/example_sequence.gbk` (4720 bp, circular; 16 features).
+  It is **not** the same sequence as `record.gb`
 - FASTA files are custom-generated test sequences designed to demonstrate specific optimization challenges

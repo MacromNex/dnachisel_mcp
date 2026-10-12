@@ -81,3 +81,20 @@ def test_step_docs_tool_counts_match_server():
                 found_any = True
                 assert int(n) == actual, f"{rel}: /{pattern}/ claims {n} tools, server has {actual}"
     assert found_any, "no tool-count claims were found to check"
+
+
+def test_example_data_readme_matches_the_genbank_files():
+    """BUG-CH: examples/data/README.md claimed the two GenBank files held the
+    same upstream sequence; they are actually different files (4720 bp circular
+    vs 10247 bp linear). Guard both the wording and the documented shapes."""
+    from Bio import SeqIO
+
+    readme = (PROJECT_ROOT / "examples" / "data" / "README.md").read_text().lower()
+    assert "identical" not in readme, "the false 'identical sequence' claim came back"
+    assert "re-export of the same" not in readme
+
+    ex = SeqIO.read(PROJECT_ROOT / "examples" / "data" / "example_sequence.gbk", "genbank")
+    rec = SeqIO.read(PROJECT_ROOT / "examples" / "data" / "record.gb", "genbank")
+    assert (len(ex.seq), ex.annotations.get("topology")) == (4720, "circular")
+    assert (len(rec.seq), rec.annotations.get("topology")) == (10247, "linear")
+    assert str(ex.seq) != str(rec.seq)

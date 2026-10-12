@@ -211,3 +211,30 @@ def test_malformed_job_metadata_does_not_break_job_management(tmp_path):
 
     # a good job still resolves normally
     assert mgr.get_job_status("good1")["status"] == "completed"
+
+
+def test_list_jobs_skips_symlinked_job_dirs(tmp_path):
+    """BUG-CI: a symlinked job dir aliased a real one, so list_jobs reported
+    the same job twice. cleanup_jobs.discover_jobs already skips symlinks;
+    list_jobs now does too."""
+    import os
+
+    import pytest
+
+    from jobs.manager import JobManager
+
+    jobs_dir = tmp_path / "jobs"
+    real = jobs_dir / "real"
+    real.mkdir(parents=True)
+    (real / "metadata.json").write_text(
+        json.dumps({"job_id": "real", "job_name": "r", "status": "completed",
+                    "submitted_at": "2026-01-01T00:00:00"})
+    )
+    try:
+        os.symlink(real, jobs_dir / "link")
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are not supported here")
+
+    mgr = JobManager(jobs_dir=jobs_dir)
+    ids = [j["job_id"] for j in mgr.list_jobs()["jobs"]]
+    assert ids == ["real"], f"expected the job once, got {ids}"

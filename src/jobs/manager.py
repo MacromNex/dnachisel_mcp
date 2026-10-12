@@ -287,7 +287,9 @@ class JobManager:
         jobs = []
         try:
             for job_dir in self.jobs_dir.iterdir():
-                if job_dir.is_dir():
+                # Skip symlinks: a symlinked job dir aliases a real one and would
+                # be listed twice (cleanup_jobs.discover_jobs skips them too).
+                if job_dir.is_dir() and not job_dir.is_symlink():
                     metadata = self._load_metadata(job_dir.name)
                     if metadata and metadata.get("status"):
                         if status is None or metadata["status"] == status:

@@ -56,14 +56,18 @@ def run_script_retry(script, *args):
     return code, log
 
 def homopolymer_violations(seq, limits):
-    """Per-base homopolymer runs that exceed THAT base's provider limit."""
+    """Per-base runs that meet-or-exceed THAT base's provider limit.
+
+    HomopolymerPattern(base, N) forbids runs of N *or more*, so a run of
+    exactly N is already a violation (a strict ">" would miss that edge).
+    """
     return {
         base: longest
         for base, longest in (
             (b, max((len(m.group(0)) for m in re.finditer(b + r"+", seq)), default=0))
             for b in limits
         )
-        if longest > limits[base]
+        if longest >= limits[base]
     }
 
 
@@ -442,3 +446,12 @@ def test_example1_rejects_unknown_enzyme(tmp_path):
                              "--input", str(SAMPLE), "--enzyme", "EcoRI",
                              "--output", str(tmp_path / "u1b.fasta"))
     assert code == 0, log
+
+
+def test_homopolymer_helper_flags_the_boundary_run():
+    """BUG-CF: HomopolymerPattern(base, N) forbids runs of N *or more*, so the
+    verification helper must treat a run of exactly N as a violation."""
+    limits = {"A": 3, "T": 3, "G": 3, "C": 3}
+    assert homopolymer_violations("ATCG" + "A" * 2 + "CGTA", limits) == {}
+    assert homopolymer_violations("ATCG" + "A" * 3 + "CGTA", limits) == {"A": 3}
+    assert homopolymer_violations("ATCG" + "C" * 4 + "GTA", limits) == {"C": 4}

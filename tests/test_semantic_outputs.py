@@ -55,14 +55,18 @@ def run_script_retry(script, *args):
     return code, log
 
 def homopolymer_violations(seq, limits):
-    """Per-base homopolymer runs that exceed THAT base's provider limit."""
+    """Per-base runs that meet-or-exceed THAT base's provider limit.
+
+    HomopolymerPattern(base, N) forbids runs of N *or more*, so a run of
+    exactly N is already a violation (a strict ">" would miss that edge).
+    """
     return {
         base: longest
         for base, longest in (
             (b, max((len(m.group(0)) for m in re.finditer(b + r"+", seq)), default=0))
             for b in limits
         )
-        if longest > limits[base]
+        if longest >= limits[base]
     }
 
 

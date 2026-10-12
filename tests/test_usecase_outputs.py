@@ -59,6 +59,18 @@ def longest_homopolymer(seq):
     return max((len(m.group(0)) for m in re.finditer(r"(A+|T+|G+|C+)", seq)), default=0)
 
 
+def homopolymer_violations(seq, limits):
+    """Per-base runs that meet-or-exceed the base's limit (see gen9 spec)."""
+    return {
+        base: longest
+        for base, longest in (
+            (b, max((len(m.group(0)) for m in re.finditer(b + r"+", seq)), default=0))
+            for b in limits
+        )
+        if longest >= limits[base]
+    }
+
+
 def bad_windows(seq, lo, hi, window):
     bad = []
     for i in range(0, max(1, len(seq) - window + 1)):
@@ -107,7 +119,7 @@ def test_use_case_4_satisfies_gen9_spec(tmp_path):
     res = load(out)
     assert cut_positions(res, ["BsaI", "AarI"]) == {}
     assert 0.40 - 1e-9 <= gc_content(res) <= 0.65 + 1e-9
-    assert longest_homopolymer(res) <= 9
+    assert homopolymer_violations(res, {"A": 9, "T": 9, "G": 6, "C": 6}) == {}
     assert bad_windows(res, 0.25, 0.80, 100) == []
 
 

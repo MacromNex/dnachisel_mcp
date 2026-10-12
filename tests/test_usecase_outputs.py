@@ -184,3 +184,19 @@ def test_use_case_2_default_run_actually_optimizes(tmp_path):
     assert code == 0, log
     assert "Sequence changed: True" in log, log
     assert 0.4 - 1e-9 <= gc_content(load(out)) <= 0.6 + 1e-9
+
+
+def test_example1_documents_the_ten_it_actually_targets(tmp_path):
+    """BUG-CL: use_case_1's docstring and --help claimed the default 'targets
+    all 6bp enzymes', but the code targets the first ten alphabetically (of
+    524). Guard both the wording and the real behaviour."""
+    src = (PROJECT_ROOT / "examples" / "use_case_1_restriction_site_removal.py").read_text()
+    assert "targets all 6" not in src, "the 'targets all 6...' overstatement came back"
+    assert "all 6bp enzymes" not in src
+    assert "first ten 6 bp cutters" in src
+
+    out = tmp_path / "u1.fasta"
+    code, log = run_use_case_retry("use_case_1_restriction_site_removal.py",
+                                   "--input", str(SAMPLE), "--output", str(out))
+    assert code == 0, log
+    assert "Targeting 10 6 bp restriction enzymes" in log

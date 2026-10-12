@@ -40,7 +40,8 @@ def remove_restriction_sites(sequence, enzyme_names=None, output_file=None):
 
     Args:
         sequence (str): Input DNA sequence
-        enzyme_names (list): List of enzyme names to avoid (default: all 6bp enzymes)
+        enzyme_names (list): List of enzyme names to avoid (default: the first
+            ten 6 bp cutters, alphabetically - not all 6 bp enzymes)
         output_file (str): Output file path for the optimized sequence
 
     Returns:
@@ -129,7 +130,7 @@ def main():
     parser.add_argument(
         "--enzyme", "-e",
         action="append",
-        help="Specific enzyme name to avoid (can use multiple times). If not specified, targets all 6bp enzymes."
+        help="Specific enzyme name to avoid (can use multiple times). If not specified, targets the first ten 6 bp cutters (alphabetically)."
     )
     parser.add_argument(
         "--length", "-l",

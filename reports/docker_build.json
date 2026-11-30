@@ -1,0 +1,20 @@
+{
+  "mcp_name": "dnachisel_mcp",
+  "image": "dnachisel_mcp:latest",
+  "image_size": "1.31GB",
+  "gpu": false,
+  "docker_args": [],
+  "docker_volumes": [],
+  "weights_baked": [],
+  "smoke_test": {"initialize": "pass", "tools_list": 14,
+                 "sync_call": {"tool": "remove_restriction_sites", "result": "pass",
+                               "evidence": "\"statistics\": {\"sequence_length\": 731, \"enzymes_targeted\": 10, \"initial_violations\": 1, \"final_violations\": 0, \"nucleotide_changes\": 9, \"optimization_successful\": true}"},
+                 "async_job": {"tool": "submit_codon_optimization", "result": "pass"}},
+  "known_issues": [
+    "scripts/gc_content_optimization.py:224: optimization_successful is a numpy.bool, so optimize_gc_content fails in FastMCP with \"Unable to serialize unknown type: <class 'numpy.bool'>\" (same numpy 2.4.0 as the local env).",
+    "scripts/manufacturing_constraints.py:161: uses SpecEvaluation.constraint, which does not exist in dnachisel 3.2.16 ('SpecEvaluation' object has no attribute 'constraint'); apply_manufacturing_constraints returns status=error whenever there are violations.",
+    "examples/data/sample_gene.fasta is 731 bp (not divisible by 3), so codon optimization on it fails with 'Sequence length (731) not divisible by 3'; the async test used a 99-bp CDS string instead.",
+    "Local env/ is broken: dnachisel is an editable install pointing to an old path (/home/xux/Desktop/NucleicMCP/...), so `import dnachisel` fails there; the image installs dnachisel==3.2.16 from PyPI (same version as repo/DnaChisel at 68c0930)."
+  ],
+  "status": "success"
+}
